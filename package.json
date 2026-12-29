@@ -19,6 +19,7 @@
     "@astrojs/starlight": "0.43.4",
     "@fontsource-variable/jetbrains-mono": "6.0.1",
     "@fontsource-variable/manrope": "6.0.0",
+    "@scalar/api-reference": "1.89.0",
     "astro": "7.5.4"
   },
   "devDependencies": {

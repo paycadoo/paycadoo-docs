@@ -91,5 +91,7 @@
   "Products": "Produkty",
   "Subscriptions": "Subskrypcje",
   "Subscription items": "Pozycje subskrypcji",
-  "Vouchers": "Bony"
+  "Vouchers": "Bony",
+  "`code` is stable; `message` is for people and may change.": "`code` jest stały, a `message` jest dla ludzi i może się zmienić.",
+  "The payment the error is about": "Płatność, której dotyczy błąd"
 }

@@ -3,7 +3,7 @@ import { defineConfig } from "astro/config";
 import { codeTheme } from "./src/code-theme.mjs";
 import { LANGUAGE_KEY } from "./src/language.mjs";
 
-/** Every page, in reading order. Each slug exists in both languages. */
+/** Every page, in reading order. Each slug and link exists in both languages. */
 const groups = [
   {
     en: "Start",
@@ -31,6 +31,7 @@ const groups = [
     pages: [
       { slug: "migration", en: "Migration", pl: "Przejście ze starego API" },
       { slug: "reference", en: "API operations", pl: "Lista operacji API" },
+      { link: "/api/", en: "Interactive API reference", pl: "Interaktywny opis API" },
     ],
   },
 ];
@@ -77,7 +78,7 @@ export default defineConfig({
       sidebar: groups.map(({ en, pl, pages }) => ({
         label: en,
         translations: { pl },
-        items: pages.map((page) => ({ slug: page.slug, label: page.en, translations: { pl: page.pl } })),
+        items: pages.map(({ en, pl, ...page }) => ({ ...page, label: en, translations: { pl } })),
       })),
       head: [
         {
