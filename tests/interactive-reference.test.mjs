@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { translateFixedText } from "../src/reference/scalar-texts.pl.ts";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -16,4 +17,12 @@ test("the CSP lets the browser talk only to this site", () => {
   assert.match(csp, /default-src 'self'/);
   const connect = csp.match(/connect-src ([^;]+)/)?.[1] ?? "'self'";
   assert.equal(connect.trim(), "'self'");
+});
+
+test("labels written into the code of Scalar are in Polish", () => {
+  assert.equal(translateFixedText("Copied to the clipboard"), "Skopiowano do schowka");
+  assert.equal(translateFixedText(" No results found "), " Brak wyników ");
+  assert.equal(translateFixedText("Copy cURL code"), "Kopiuj kod (cURL)");
+  assert.equal(translateFixedText("Notifications alt+T"), "Powiadomienia alt+T");
+  assert.equal(translateFixedText("Copy of the order"), "Copy of the order");
 });

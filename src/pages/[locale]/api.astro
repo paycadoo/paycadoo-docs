@@ -37,7 +37,7 @@ const tagSlugs = getReference(locale).groups.map(({ id, title }) => [title.text,
 <script>
   import { createApiReference } from "@scalar/api-reference";
   import "@scalar/api-reference/style.css";
-  import { scalarTexts } from "~/reference/scalar-texts.pl";
+  import { scalarTexts, watchFixedTexts } from "~/reference/scalar-texts.pl";
 
   const container = document.querySelector<HTMLElement>("[data-api-reference]")!;
   const locale = container.dataset.apiReference;
@@ -72,9 +72,20 @@ const tagSlugs = getReference(locale).groups.map(({ id, title }) => [title.text,
   });
 
   createApiReference(container, configuration() as never);
-  // Scalar reads forceDarkModeState once, so later changes of the site's theme set its classes.
-  new MutationObserver(() => {
-    document.body.classList.toggle("dark-mode", theme() === "dark");
-    document.body.classList.toggle("light-mode", theme() === "light");
-  }).observe(document.documentElement, { attributeFilter: ["data-theme"] });
+  // Notifications of Scalar are outside the container.
+  if (locale === "pl") watchFixedTexts(document.body);
+
+  // Scalar reads forceDarkModeState once and sets its classes again when the system changes its
+  // mode, so the theme of the site is put back after a change of either.
+  const applyTheme = () => {
+    const mode = `${theme()}-mode`;
+    const other = mode === "dark-mode" ? "light-mode" : "dark-mode";
+    const { classList } = document.body;
+    // Only a real change: this also runs after its own changes of the class.
+    if (!classList.contains(mode)) classList.add(mode);
+    if (classList.contains(other)) classList.remove(other);
+  };
+  const themeObserver = new MutationObserver(applyTheme);
+  themeObserver.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+  themeObserver.observe(document.body, { attributeFilter: ["class"] });
 </script>

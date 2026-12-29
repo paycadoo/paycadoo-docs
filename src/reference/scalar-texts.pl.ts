@@ -12,6 +12,8 @@ export const scalarTexts = {
     inputLabel: "Wpisz, czego szukasz",
     open: "Otwórz wyszukiwanie",
     placeholder: "Szukaj w API…",
+    control: "Control",
+    command: "Command",
     clear: "Wyczyść",
     noResults: "Brak wyników",
     indexing: "Przygotowuję wyszukiwanie…",
@@ -121,6 +123,9 @@ export const scalarTexts = {
     copyToClipboard: "Kopiuj link do schowka",
     copyAsMarkdown: "Kopiuj jako Markdown",
     copyEndpointUrl: "Kopiuj adres operacji",
+    copyEndpointUrlFailed: "Nie udało się skopiować adresu operacji",
+    copyMarkdownFailed: "Nie udało się skopiować Markdownu",
+    preparingMarkdown: "Przygotowuję Markdown…",
     showMore: "Pokaż więcej",
   },
   authentication: {
@@ -133,3 +138,41 @@ export const scalarTexts = {
   },
   footer: { poweredByScalar: "Działa na Scalar" },
 };
+
+/** Labels written into the code of Scalar, outside its translations. */
+const fixedTexts: Record<string, string> = {
+  "Copied to the clipboard": "Skopiowano do schowka",
+  Copy: "Kopiuj",
+  Copied: "Skopiowano",
+  "Copy code": "Kopiuj kod",
+  "No results found": "Brak wyników",
+};
+
+export function translateFixedText(text: string): string {
+  const trimmed = text.trim();
+  if (Object.hasOwn(fixedTexts, trimmed)) return text.replace(trimmed, fixedTexts[trimmed]);
+  // The language of a sample and the shortcut of the notifications differ.
+  return text.replace(/^Copy (.+) code$/, "Kopiuj kod ($1)").replace(/^Notifications (\S+)$/, "Powiadomienia $1");
+}
+
+/** Translates the fixed labels under `root`, now and whenever Scalar adds or changes one. */
+export function watchFixedTexts(root: HTMLElement) {
+  const translate = (node: Node) => {
+    if (node instanceof Text) {
+      // Code samples and descriptions are not labels.
+      if (node.parentElement?.closest("pre, code, .markdown")) return;
+      const translated = translateFixedText(node.data);
+      if (translated !== node.data) node.data = translated;
+    } else if (node instanceof Element) {
+      const label = node.getAttribute("aria-label");
+      if (label && translateFixedText(label) !== label) node.setAttribute("aria-label", translateFixedText(label));
+      node.childNodes.forEach(translate);
+    }
+  };
+  translate(root);
+  new MutationObserver((records) => {
+    for (const { type, target, addedNodes } of records)
+      if (type === "childList") addedNodes.forEach(translate);
+      else translate(target);
+  }).observe(root, { subtree: true, childList: true, characterData: true, attributeFilter: ["aria-label"] });
+}
