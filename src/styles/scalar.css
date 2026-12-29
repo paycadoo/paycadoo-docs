@@ -44,35 +44,126 @@ body:has(.api-reference):is(.light-mode, .dark-mode) {
   --scalar-code-property: #04704f;
 }
 
-/* The whole window under the header. The title stays for screen readers: Scalar shows its own. */
-body:has(.api-reference) {
-  .content-panel:first-child {
-    position: absolute;
-    overflow: hidden;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    clip-path: inset(50%);
+/* The page keeps the menu of the site; Scalar gets the whole width beside it. */
+body:has(.api-reference) .content-panel > .sl-container {
+  max-width: 76rem;
+  margin-inline: 0 auto;
+}
+/* The bars of Scalar reach over the margins it no longer has. */
+body:has(.api-reference) .content-panel {
+  overflow-x: clip;
+}
+/* While Scalar loads, the operation list waits unseen. */
+@media (scripting: enabled) {
+  [data-api-reference] > .operations {
+    visibility: hidden;
   }
-  .content-panel:has(.api-reference) {
-    padding: 0;
-  }
-  .content-panel:has(.api-reference) > .sl-container {
-    max-width: none;
-    margin: 0;
-  }
-  footer {
+}
+
+/* Scalar as a part of the page: its own title gone, its margins those of the guides. */
+.api-reference {
+  /* A decoration wider than a phone. */
+  .section-flare {
     display: none;
   }
+  .introduction-section :is(.badge, .section-header-wrapper) {
+    display: none;
+  }
+  /* Scalar's own rules for these are as strong and come later. */
+  .section-container {
+    padding-inline: 0 !important;
+  }
+  .section {
+    padding: 3rem 0 !important;
+  }
+  .introduction-section {
+    padding-top: 0 !important;
+  }
+  .section-header-label {
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
 }
-.api-reference > .back {
-  display: block;
-  padding: 0.625rem 1.5rem;
-  border-bottom: 1px solid var(--sl-color-gray-5);
-  color: var(--sl-color-text-accent);
-  font-size: var(--sl-text-sm);
-  text-decoration: none;
+
+/* Requests and responses in the navy panel of the code examples in the guides. */
+.api-reference .scalar-app .scalar-card:is(.operation-request-example, .operation-response-example) {
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--pc-code-line);
+  border-radius: var(--pc-radius-lg);
+  background: var(--pc-code-bg);
+  color: #f2f5ff;
+  color-scheme: dark;
+
+  &,
+  & * {
+    --scalar-background-1: var(--pc-code-bg);
+    --scalar-background-2: var(--pc-code-bg);
+    --scalar-background-3: var(--pc-code-line);
+    --scalar-border-color: var(--pc-code-line);
+    --scalar-color-1: #f2f5ff;
+    --scalar-color-2: #c5cdec;
+    --scalar-color-3: #a9b5de;
+    --scalar-color-accent: #a0b6f7;
+    --scalar-color-green: #7ee787;
+    --scalar-code-keyword: #a0b6f7;
+    --scalar-code-string: #8ae99a;
+    --scalar-code-builtin: #a0b6f7;
+    --scalar-code-number: #ffc56e;
+    --scalar-code-function: #ffc56e;
+    --scalar-code-type: #9be3f5;
+    --scalar-code-parameter: #ffc56e;
+    --scalar-code-property: #9be3f5;
+  }
+  .scalar-card-content {
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--pc-code-bg);
+  }
+  .scalar-card-header {
+    border-bottom: 1px solid var(--pc-code-line);
+  }
+  .hljs-punctuation {
+    color: #f2f5ff;
+  }
+  .tab-selected {
+    box-shadow: inset 0 -2px 0 #56e061;
+  }
 }
-.api-reference > .back:hover {
-  text-decoration: underline;
+
+/* The switch between the clients and cURL, in the look of the tabs in the guides. */
+.api-reference {
+  /* Scalar's own drop-down list of languages, and its card about them. */
+  .request-card-header-divider,
+  [data-testid="client-picker"],
+  .scalar-reference-intro-clients {
+    display: none !important;
+  }
+  .language-switch {
+    display: flex;
+    gap: 0.25rem;
+    padding-inline: 0.5rem;
+    border-bottom: 1px solid var(--pc-code-line);
+
+    button {
+      padding: 0.625rem 0.75rem;
+      border: 0;
+      background: none;
+      color: #a9b5de;
+      font: 600 0.8125rem/1.25 var(--sl-font);
+      cursor: pointer;
+
+      &:hover {
+        color: #f2f5ff;
+      }
+      &[aria-pressed="true"] {
+        color: #f2f5ff;
+        box-shadow: inset 0 -2px 0 #56e061;
+      }
+      &:focus-visible {
+        outline: 2px solid #a0b6f7;
+        outline-offset: -2px;
+      }
+    }
+  }
 }

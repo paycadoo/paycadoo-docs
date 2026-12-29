@@ -7,9 +7,15 @@ import { translateFixedText } from "../src/reference/scalar-texts.pl.ts";
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("sending requests and the proxy of Scalar are off", () => {
-  const page = read("src/pages/[locale]/api.astro");
+  const page = read("src/components/ApiReference.astro");
   for (const setting of ["hideTestRequestButton: true", "hideClientButton: true", 'proxyUrl: ""', "telemetry: false", "agent: { disabled: true }"])
     assert.ok(page.includes(setting), `the page no longer sets ${setting}`);
+});
+
+test("the switch of languages is ours: the page chooses the client in Scalar", () => {
+  const page = read("src/components/ApiReference.astro");
+  for (const client of ["custom/javascript", "custom/php", "shell/curl"]) assert.ok(page.includes(client));
+  assert.match(page, /defaultHttpClient: languages\.get\(language\)/);
 });
 
 test("the CSP lets the browser talk only to this site", () => {

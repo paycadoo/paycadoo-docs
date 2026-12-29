@@ -3,6 +3,7 @@ title: Subscriptions
 description: Bill on a schedule. Create a subscription, add items, calculate the price of a period and end an item.
 ---
 
+import OperationCard from "~/components/OperationCard.astro";
 import Example from "~/components/Example.astro";
 
 This code creates a monthly subscription and adds one item to it.
@@ -29,7 +30,7 @@ An item points to a product. You add products in the panel, in the “Subscripti
 - `paymentInAdvance` must be `false`. Billing in advance gives the error `PAYMENT_IN_ADVANCE_UNSUPPORTED`.
 - `externalId` of an item is your identifier of what you bill for, for example a device number.
 
-All fields: [createSubscription](/en/reference/#createSubscription) and [createSubscriptionItem](/en/reference/#createSubscriptionItem).
+<OperationCard locale="en" ids={["createSubscription", "createSubscriptionItem"]} />
 
 ## Calculate the price of a period
 

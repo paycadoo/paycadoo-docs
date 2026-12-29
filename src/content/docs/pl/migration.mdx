@@ -1,6 +1,6 @@
 ---
 title: Przejście ze starego API
-description: Zamień wywołania REST v1 i starego API GraphQL na API v2. Tabele stare i nowe oraz lista tego, czego w v2 nie ma.
+description: Zamień wywołania REST v1 na API v2. Tabela starych i nowych wywołań oraz lista tego, czego w v2 nie ma.
 ---
 
 Tu znajdziesz odpowiednik każdego starego wywołania w API v2 i listę tego, czego w v2 dziś nie ma.
@@ -43,28 +43,6 @@ Możesz więc przenosić wywołania po kolei. Zacznij od [instalacji klienta](/p
 | `CANNOT_BE_REFUNDED` | `REFUND_AMOUNT_EXCEEDED`, `REFUND_IN_PROGRESS` albo `PAYMENT_NOT_REFUNDABLE` |
 | `500` przy awarii operatora | `502` |
 
-## Ze starego API GraphQL
-
-| Operacja GraphQL | Metoda klienta |
-|---|---|
-| `createOrder` | `orders.create` |
-| `orderByPk` | `orders.get` |
-| zamówienia po `merchantId` | `orders.listForInvoice` |
-| `createPayment` | `payments.create` |
-| ręczne zapisanie wpłaty | `payments.createManual` |
-| `paymentByPk` | `payments.get` |
-| `refundPayment` | `payments.refund` |
-| lista produktów | `products.list` |
-| założenie subskrypcji | `subscriptions.create` |
-| odczyt subskrypcji | `subscriptions.get` |
-| liczenie ceny subskrypcji | `subscriptions.calculatePrice` |
-| dodanie pozycji | `subscriptions.items.insert` |
-| lista pozycji | `subscriptions.items.list` |
-| data końca pozycji | `subscriptions.items.setEndsAt` |
-| `generateVouchers` dla jednego bonu | `vouchers.generateOne` |
-
-`orders.listForInvoice` szuka zamówień, których id albo `merchantId` jest równe podanej wartości, oraz kolejnych zamówień tej samej faktury. Nie jest to dowolny filtr.
-
 ## Czego w v2 nie ma
 
 | Obszar | Czego nie ma |
@@ -88,4 +66,4 @@ Część braków zastąpisz inaczej:
 
 ## Klient JavaScript 0.x
 
-Wersja 1.0 korzysta tylko z API v2, więc nie ma metod, które działały przez GraphQL. Zmieniły się też nazwy pól w `payments.create`. Pełną listę zmian ma [README klienta](https://github.com/paycadoo/paycadoo-js#migrating-from-0x-to-10).
+Wersja 1.0 korzysta tylko z API v2. Nie ma części dawnych metod, a pola w `payments.create` mają inne nazwy. Pełną listę zmian ma [README klienta](https://github.com/paycadoo/paycadoo-js#migrating-from-0x-to-10).

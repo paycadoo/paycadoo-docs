@@ -1,7 +1,28 @@
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
+import { readFileSync } from "node:fs";
 import { codeTheme } from "./src/code-theme.mjs";
 import { LANGUAGE_KEY } from "./src/language.mjs";
+import { buildReference } from "./src/reference/model.ts";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const specification = read("./openapi/paycadoo-v2.yaml");
+const english = buildReference(specification, null);
+const polish = buildReference(specification, JSON.parse(read("./src/reference/translations.pl.json")));
+
+/** The operations in the menu, one closed group for each part of the API. */
+const operations = english.groups.map((group, index) => ({
+  label: group.title.text,
+  translations: { pl: polish.groups[index].title.text },
+  collapsed: true,
+  items: group.operations.map(({ id, method, summary }, position) => ({
+    label: summary.text,
+    translations: { pl: polish.groups[index].operations[position].summary.text },
+    link: `/reference/#${id}`,
+    badge: { text: method, class: `verb ${method.toLowerCase()}` },
+    attrs: { "data-operation-link": id },
+  })),
+}));
 
 /** Every page, in reading order. Each slug and link exists in both languages. */
 const groups = [
@@ -30,9 +51,9 @@ const groups = [
     pl: "API",
     pages: [
       { slug: "migration", en: "Migration", pl: "Przejście ze starego API" },
-      { slug: "reference", en: "API operations", pl: "Lista operacji API" },
-      { link: "/api/", en: "Interactive API reference", pl: "Interaktywny opis API" },
+      { slug: "reference", en: "API reference", pl: "Opis API" },
     ],
+    more: operations,
   },
 ];
 
@@ -60,8 +81,8 @@ export default defineConfig({
         "@fontsource-variable/manrope",
         "@fontsource-variable/jetbrains-mono",
         "./src/styles/theme.css",
+        "./src/styles/verbs.css",
       ],
-      routeMiddleware: "./src/reference/toc.ts",
       components: { PageTitle: "./src/components/PageTitle.astro" },
       expressiveCode: {
         themes: [codeTheme],
@@ -75,10 +96,13 @@ export default defineConfig({
           frames: { frameBoxShadowCssValue: "none" },
         },
       },
-      sidebar: groups.map(({ en, pl, pages }) => ({
+      sidebar: groups.map(({ en, pl, pages, more = [] }) => ({
         label: en,
         translations: { pl },
-        items: pages.map(({ en, pl, ...page }) => ({ ...page, label: en, translations: { pl } })),
+        items: [
+          ...pages.map(({ en, pl, ...page }) => ({ ...page, label: en, translations: { pl } })),
+          ...more,
+        ],
       })),
       head: [
         {

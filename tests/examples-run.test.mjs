@@ -6,7 +6,7 @@ import { mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { API_KEY, startMockApi } from "./support/mock-api.mjs";
-import { root } from "./support/openapi.mjs";
+import { listOperations, loadSpec, root } from "./support/openapi.mjs";
 import { prepareExample, runExample, skipReason } from "./support/run-example.mjs";
 
 const SECRET = "example-webhook-secret";
@@ -307,6 +307,24 @@ const subscriptionItem = () => ({
   product: null,
   pauses: [],
 });
+
+/** The ids written in the samples of the API reference. */
+const SAMPLE_ORDER = "7b0f1a52-6f0c-4f3e-9f57-3f1d5f2f6a10";
+const SAMPLE_PAYMENT = "c2a4d8e6-1b3f-4a5c-8d7e-9f0a1b2c3d4e";
+
+/** examples/api-<operation>/ is the sample next to the operation: it sends that one request. */
+for (const { id } of listOperations(loadSpec())) {
+  SCENARIOS[`api-${id}`] = [
+    {
+      before: (api) => {
+        api.addOrder({ id: SAMPLE_ORDER, payments: [{ id: SAMPLE_PAYMENT }] });
+        return [];
+      },
+      operations: [id],
+      output: /^(?!no such)./i,
+    },
+  ];
+}
 
 test("every example has a scenario", () => {
   const tested = [...Object.keys(SCENARIOS), "webhook"].sort();

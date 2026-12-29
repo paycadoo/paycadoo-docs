@@ -3,6 +3,7 @@ title: Zwroty
 description: Zwróć kupującemu całą wpłatę albo jej część i sprawdź, czy zwrot się udał.
 ---
 
+import OperationCard from "~/components/OperationCard.astro";
 import Example from "~/components/Example.astro";
 
 Ten kod znajduje opłaconą płatność zamówienia i zwraca z niej 50,00 zł.
@@ -14,7 +15,7 @@ Zwrot dotyczy płatności, a nie zamówienia. Gdy zamówienie ma kilka opłacony
 - `amount` jest wymagane, w walucie płatności i w groszach. Żeby zwrócić całość, podaj `amount` płatności pomniejszone o jej `refundedAmount`.
 - `reason` to powód zwrotu. Możesz go pominąć.
 
-Wszystkie pola: [refundPayment](/pl/reference/#refundPayment).
+<OperationCard locale="pl" ids={["refundPayment"]} />
 
 ## Sprawdź wynik
 

@@ -3,6 +3,7 @@ title: Vouchers
 description: Issue a voucher in a promotion campaign and accept a payment with it.
 ---
 
+import OperationCard from "~/components/OperationCard.astro";
 import Example from "~/components/Example.astro";
 
 This code issues a voucher worth 100.00 in the currency of the campaign and prints its code.
@@ -15,7 +16,7 @@ A voucher belongs to a campaign. You create a campaign in the panel, in the “P
 - `startBalance` is the value of the voucher in the smallest unit of the currency.
 - The voucher takes its currency and expiry date from the campaign.
 
-All fields: [createVoucher](/en/reference/#createVoucher).
+<OperationCard locale="en" ids={["createVoucher"]} />
 
 ## Pay with a voucher
 

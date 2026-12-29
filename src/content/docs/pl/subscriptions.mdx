@@ -3,6 +3,7 @@ title: Subskrypcje
 description: Naliczaj cykliczne opłaty. Załóż subskrypcję, dodaj pozycje, policz cenę okresu i zakończ pozycję.
 ---
 
+import OperationCard from "~/components/OperationCard.astro";
 import Example from "~/components/Example.astro";
 
 Ten kod zakłada miesięczną subskrypcję i dodaje do niej jedną pozycję.
@@ -29,7 +30,7 @@ Pozycja wskazuje produkt. Produkty dodajesz w panelu, w dziale „Subskrypcje i 
 - `paymentInAdvance` ustaw na `false`. Rozliczenie z góry daje błąd `PAYMENT_IN_ADVANCE_UNSUPPORTED`.
 - `externalId` pozycji to Twój identyfikator tego, za co naliczasz opłatę, na przykład numer urządzenia.
 
-Wszystkie pola: [createSubscription](/pl/reference/#createSubscription) i [createSubscriptionItem](/pl/reference/#createSubscriptionItem).
+<OperationCard locale="pl" ids={["createSubscription", "createSubscriptionItem"]} />
 
 ## Policz cenę okresu
 
