@@ -27,7 +27,8 @@ const coerce = (schema, values, name, problems) => {
  * key, body, and refuses unknown fields. Its own answers are checked too.
  *
  * `answers` replaces the answer of an operation: `{ createOrder: (request, usual) => … }`.
- * `usual()` does what the stand-in does by default; `null` drops the connection. `request.attempt`
+ * `usual()` does what the stand-in does by default; `null` drops the connection. A third argument
+ * has `failure`, which makes an error answer, and `orders`, the stored orders. `request.attempt`
  * counts the requests of that operation from 1.
  */
 export const startMockApi = async ({ answers = {} } = {}) => {
@@ -108,10 +109,12 @@ export const startMockApi = async ({ answers = {} } = {}) => {
       orders.has(params.id)
         ? { status: 200, body: orders.get(params.id) }
         : failure(404, "ORDER_NOT_FOUND"),
-    getPaywallUrl: ({ params }) =>
-      orders.has(params.id)
-        ? { status: 200, body: { url: `https://paywall.example/${params.id}` } }
-        : failure(404, "ORDER_NOT_FOUND"),
+    getPaywallUrl: ({ params }) => {
+      const order = orders.get(params.id);
+      if (!order) return failure(404, "ORDER_NOT_FOUND");
+      if (!["CREATED", "PENDING"].includes(order.status)) return failure(409, "ORDER_INVALID_STATUS");
+      return { status: 200, body: { url: `https://paywall.example/${params.id}` } };
+    },
     startPayment: ({ params, body }) => {
       const order = orders.get(params.id);
       if (!order) return failure(404, "ORDER_NOT_FOUND");
@@ -209,7 +212,7 @@ export const startMockApi = async ({ answers = {} } = {}) => {
 
     const byDefault = () => usual[operation.id]?.(seen) ?? bySchema(operation);
     const result = answers[operation.id]
-      ? answers[operation.id](seen, byDefault, { failure })
+      ? answers[operation.id](seen, byDefault, { failure, orders })
       : byDefault();
     if (result) {
       const declared = operation.responses[result.status];

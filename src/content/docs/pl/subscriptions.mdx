@@ -15,7 +15,7 @@ Paycadoo nie obciąża kupującego automatycznie. Na koniec każdego okresu zak�
 
 1. W dniu rozliczenia Paycadoo zakłada zamówienie za okres, który się kończy.
 2. Wysyła [powiadomienie](/pl/webhooks/) na `webhookUrl` subskrypcji.
-3. Pobierasz adres płatności metodą `orders.paywallUrl` i przekazujesz go kupującemu.
+3. Pobierasz adres płatności metodą `orders.paywallUrl` i przekazujesz go kupującemu. Ustaw wcześniej w panelu „Domyślny adres URL powrotu do sklepu”. Zamówienie z subskrypcji nie ma własnego `returnUrl`, więc bez adresu domyślnego dostaniesz `ORDER_RETURN_URL_MISSING`.
 4. Dalej wszystko działa jak przy [zwykłym zamówieniu](/pl/first-payment/).
 
 Pozycja, która działała tylko przez część okresu, jest liczona proporcjonalnie. Czas, w którym pozycja jest wstrzymana, nie jest naliczany. Gdy kwota okresu wynosi zero, zamówienie nie powstaje.

@@ -1,29 +1,33 @@
 <?php
 
+// Until everything is saved the answer is 500, whatever breaks: Paycadoo sends the notification again.
+http_response_code(500);
+ini_set('display_errors', '0'); // details of an error go to the log, not to the response
+
 require __DIR__ . '/vendor/autoload.php';
 
 use Paycadoo\Client;
 use Paycadoo\Webhook\WebhookVerifier;
 
-$paycadoo = new Client(['apiKey' => getenv('PAYCADOO_API_KEY')]);
-$webhooks = new WebhookVerifier(getenv('PAYCADOO_WEBHOOK_SECRET'));
-
-// SQLite makes the example run without a server. Use the database of your shop here.
-$db = new PDO('sqlite:' . __DIR__ . '/shop.db');
-$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-$db->exec('CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, status TEXT, paid INTEGER, refunded INTEGER)');
-$db->exec('CREATE TABLE IF NOT EXISTS events (key TEXT PRIMARY KEY)');
-$db->exec('CREATE TABLE IF NOT EXISTS shipments (order_id TEXT)');
-
-// 1. Check the signature. Another delivery would not repair a refused notification.
-$result = $webhooks->parse(file_get_contents('php://input'));
-if (!$result->isOk()) {
-    error_log("Notification refused: {$result->getReason()}");
-    http_response_code(200);
-    exit;
-}
-
 try {
+    $paycadoo = new Client(['apiKey' => getenv('PAYCADOO_API_KEY')]);
+    $webhooks = new WebhookVerifier(getenv('PAYCADOO_WEBHOOK_SECRET'));
+
+    // SQLite makes the example run without a server. Use the database of your shop here.
+    $db = new PDO('sqlite:' . __DIR__ . '/shop.db');
+    $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $db->exec('CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, status TEXT, paid INTEGER, refunded INTEGER)');
+    $db->exec('CREATE TABLE IF NOT EXISTS events (key TEXT PRIMARY KEY)');
+    $db->exec('CREATE TABLE IF NOT EXISTS shipments (order_id TEXT)');
+
+    // 1. Check the signature. Another delivery would not repair a refused notification.
+    $result = $webhooks->parse(file_get_contents('php://input'));
+    if (!$result->isOk()) {
+        error_log("Notification refused: {$result->getReason()}");
+        http_response_code(200);
+        exit;
+    }
+
     // 2. Read the order: the signature does not cover the whole notification.
     $order = $paycadoo->orders->get($result->getEvent()['order']['id']);
     if ($order === null) {
@@ -32,14 +36,12 @@ try {
 
     // 3. Save everything in one transaction.
     saveOrder($db, $order);
+
+    // 4. Only now confirm.
+    http_response_code(200);
 } catch (Throwable $error) {
     error_log($error->getMessage());
-    http_response_code(500); // Paycadoo sends the notification again
-    exit;
 }
-
-// 4. Only now confirm.
-http_response_code(200);
 
 function saveOrder(PDO $db, array $order): void
 {

@@ -11,7 +11,7 @@ Ten kod odbiera powiadomienie, sprawdza podpis, odczytuje zamówienie z API i za
 
 Przykład używa bazy SQLite, żeby działał bez serwera bazy. W JavaScripcie potrzebuje Node.js 22.13 lub nowszego i paczki `express`, a w PHP rozszerzenia `pdo_sqlite`. W sklepie użyj swojej bazy.
 
-Paycadoo wysyła powiadomienie, gdy zmieni się stan zamówienia albo zwrotu. Pierwsze przychodzi zaraz po założeniu zamówienia, ze stanem `CREATED`.
+Paycadoo wysyła powiadomienie, gdy zmieni się stan zamówienia albo zwrotu. Pierwsze przychodzi zaraz po założeniu zamówienia, ze stanem `CREATED`. Powiadomienie dostaniesz też po rozpoczęciu i po wyniku każdej próby płatności, nawet gdy stan zamówienia się nie zmienił. Tak jest na przykład po odrzuconej próbie.
 
 ## Ustaw adres
 
@@ -31,7 +31,7 @@ Trzymaj się tej kolejności:
 3. W jednej transakcji bazy zapisz stan i kwoty, dodaj klucz i zrób to, co ma się stać tylko raz.
 4. Odpowiedz `200` dopiero po zatwierdzeniu transakcji. Przy każdym błędzie odpowiedz `500`.
 
-Gdy odpowiesz innym kodem niż `2xx` albo wcale, Paycadoo wyśle powiadomienie ponownie. Dlatego błąd odczytu albo zapisu musi dać `500`. Odpowiedź `200` przed zapisem może zgubić opłacone zamówienie.
+Gdy odpowiesz innym kodem niż `2xx` albo wcale, Paycadoo wyśle powiadomienie ponownie. Dlatego błąd odczytu albo zapisu musi dać `500`, także wtedy, gdy baza jest niedostępna albo brakuje klucza w konfiguracji. Odpowiedź `200` przed zapisem może zgubić opłacone zamówienie.
 
 Powiadomienie z błędnym podpisem dostaje `200`, bo ponowne wysłanie niczego by nie naprawiło. Paycadoo nie wyśle go drugi raz, więc sprawdzaj log. Zły klucz w konfiguracji odrzuci wszystkie powiadomienia.
 
@@ -39,12 +39,14 @@ Odpowiadaj szybko. Dłuższą pracę, na przykład wysyłkę maila, w transakcji
 
 ## Przygotuj się na powtórki
 
-Jedna zmiana to jedno powiadomienie, ale to samo powiadomienie może dotrzeć więcej niż raz. Dzieje się tak na przykład wtedy, gdy Twoja odpowiedź zginie po drodze.
+Jedno zdarzenie to jedno powiadomienie, ale to samo powiadomienie może dotrzeć więcej niż raz. Dzieje się tak na przykład wtedy, gdy Twoja odpowiedź zginie po drodze.
 
 - **Stan i kwoty kopiuj zawsze.** Po częściowym zwrocie stan nadal jest `PAID`, a zmienia się tylko `refundedAmount`. Gdybyś pominął takie powiadomienie, nie zobaczysz zwrotu.
 - **Pracę jednorazową rób tylko przy nowym kluczu.** Klucz to id i stan zamówienia. Wydanie towaru powtórzone dwa razy kosztuje.
 - **Klucz licz z odczytanego zamówienia, a nie z powiadomienia.** Spóźnione powiadomienie może mieć starszy stan niż zamówienie w API.
 - **Klucz zapisuj w tej samej transakcji co resztę.** Gdy zapiszesz go wcześniej, a potem coś się nie uda, ponowione powiadomienie wyda się już obsłużone.
+
+Dwa powiadomienia o tym samym zamówieniu mogą przyjść jednocześnie. Przykład odczytuje zamówienie przed transakcją, więc wolniejsze z nich może nadpisać nowszy stan starszym. Jeśli Twój serwer obsługuje kilka żądań naraz, załóż blokadę na id zamówienia przed `orders.get` i zwolnij ją po zatwierdzeniu transakcji.
 
 ## Treść powiadomienia
 

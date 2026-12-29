@@ -17,7 +17,7 @@ Here you accept a payment from start to finish: from the order to checking that 
 
 <Example id="first-payment" />
 
-- `merchantId` is the order number in your shop. A second order with the same number is refused with `ORDER_ALREADY_EXISTS`, so a repeated request does not create a duplicate.
+- `merchantId` is the order number in your shop. A second order with the same number is refused with `ORDER_ALREADY_EXISTS`, so a repeated request does not create a duplicate. The number stays taken after the order is closed too. See [A new order after a closed one](#a-new-order-after-a-closed-one).
 - `price` is the amount to pay in grosze. `12900` is 129.00 PLN.
 - `customer.id` is a permanent identifier of the buyer in your shop.
 - `returnUrl` is the address the buyer comes back to after the payment.
@@ -49,11 +49,29 @@ Read the order after every [notification](/en/webhooks/). You can also do it on 
 | `PENDING` | a payment is in progress or the previous attempt failed | wait |
 | `PAID` | the order is paid | hand over the goods |
 | `SUSPICIOUS` | the amount has arrived, but the order waits to be reviewed | do not hand over the goods |
-| `REJECTED` | the order was closed without payment | create a new one if the buyer wants to pay |
-| `EXPIRED` | the time ran out or the buyer cancelled the payment | create a new one if the buyer wants to pay |
+| `REJECTED` | the time ran out after the buyer had started to pay | check `payments` before you [create a new one](#a-new-order-after-a-closed-one) |
+| `EXPIRED` | the time ran out and nobody tried to pay, or the buyer cancelled the order | check `payments` before you [create a new one](#a-new-order-after-a-closed-one) |
 | `REFUNDED` | the whole amount has been refunded | close the case |
 
-You set the time to pay and the number of attempts in the panel, in the project settings.
+You set the time to pay and the number of attempts in the panel, in the project settings. A project administrator can also change the status of an order by hand.
+
+### A new order after a closed one
+
+An order with the status `REJECTED` or `EXPIRED` may have a payment whose result is not known yet. If that payment succeeds, the order changes to `PAID` even though it was closed. A new order created too early therefore lets the buyer pay twice.
+
+1. Read the closed order and check its `payments`.
+2. If any payment is `PENDING`, wait for its result. If any payment is `PAID`, do not create a new order.
+3. Otherwise create a new order with a new `merchantId`. The old number would give `ORDER_ALREADY_EXISTS`.
+
+Build the new `merchantId` from the order number in your shop and the id of the closed order:
+
+```text
+shop-1001/7b0f1a52-3c4d-4e5f-8a9b-0c1d2e3f4a5b
+```
+
+A repeated request then sends the same number and does not create a duplicate either. `orders.listForInvoice` with the number `shop-1001` returns the first order and all the later ones. It recognizes them only when the number and the slash are followed by nothing but an id in the UUID format.
+
+Keep handling notifications about the closed order. If both orders end up paid anyway, [refund](/en/refunds/) the overpayment.
 
 ### Payment statuses
 

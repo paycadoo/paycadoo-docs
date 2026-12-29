@@ -3,13 +3,10 @@
 require __DIR__ . '/vendor/autoload.php';
 
 use Paycadoo\Client;
-use Paycadoo\ErrorCode;
-use Paycadoo\Exception\HttpException;
-use Paycadoo\Exception\PaycadooException;
 
 $paycadoo = new Client(['apiKey' => getenv('PAYCADOO_API_KEY')]);
 
-$input = [
+$result = $paycadoo->orders->createIdempotent([
     'merchantId' => 'shop-' . round(microtime(true) * 1000), // the order number in your shop: every repeat sends the same one
     'title' => 'Order from shop.example',
     'price' => 12900,
@@ -21,34 +18,16 @@ $input = [
         'firstName' => 'Anna',
         'lastName' => 'Nowak',
     ],
-];
+]);
 
-function createOrder(Client $paycadoo, array $input, int $attempt = 1): array
-{
-    try {
-        return $paycadoo->orders->create($input);
-    } catch (PaycadooException $error) {
-        if ($error instanceof HttpException && $error->getErrorCode() === ErrorCode::ORDER_ALREADY_EXISTS) {
-            // An earlier attempt created the order, only its answer was lost.
-            foreach ($paycadoo->orders->listForInvoice($input['merchantId']) as $order) {
-                if ($order['merchantId'] === $input['merchantId']) {
-                    return [
-                        'orderId' => $order['id'],
-                        'paywallUrl' => $paycadoo->orders->paywallUrl($order['id']),
-                    ];
-                }
-            }
-            throw $error;
-        }
-
-        $unknown = !$error instanceof HttpException || $error->getStatus() >= 500;
-        if ($unknown && $attempt < 3) {
-            return createOrder($paycadoo, $input, $attempt + 1);
-        }
-        throw $error;
-    }
+echo "Order: {$result['orderId']}\n";
+if ($result['reused']) {
+    echo "The order was already there, status: {$result['order']['status']}\n";
 }
 
-$created = createOrder($paycadoo, $input);
-echo "Order: {$created['orderId']}\n";
-echo "Payment page: {$created['paywallUrl']}\n";
+if ($result['paywallUrl'] === null) {
+    // Paid or closed. Check the status and the payments before you create another order.
+    echo "The order takes no more payments.\n";
+} else {
+    echo "Payment page: {$result['paywallUrl']}\n";
+}

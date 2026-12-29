@@ -17,7 +17,7 @@ Tu przyjmiesz płatność od początku do końca: od zamówienia do sprawdzenia,
 
 <Example id="first-payment" />
 
-- `merchantId` to numer zamówienia w Twoim sklepie. Drugie zamówienie z tym samym numerem dostanie odmowę `ORDER_ALREADY_EXISTS`, więc powtórzone żądanie nie założy duplikatu.
+- `merchantId` to numer zamówienia w Twoim sklepie. Drugie zamówienie z tym samym numerem dostanie odmowę `ORDER_ALREADY_EXISTS`, więc powtórzone żądanie nie założy duplikatu. Numer pozostaje zajęty także po zamknięciu zamówienia. Zobacz [Nowe zamówienie po zamkniętym](#nowe-zamówienie-po-zamkniętym).
 - `price` to kwota do zapłaty w groszach. `12900` to 129,00 zł.
 - `customer.id` to stały identyfikator kupującego w Twoim sklepie.
 - `returnUrl` to adres, na który kupujący wraca po płatności.
@@ -49,11 +49,29 @@ Odczytaj zamówienie po każdym [powiadomieniu](/pl/webhooks/). Możesz to zrobi
 | `PENDING` | trwa płatność albo poprzednia próba się nie udała | czekasz |
 | `PAID` | zamówienie jest opłacone | wydajesz towar |
 | `SUSPICIOUS` | kwota wpłynęła, ale zamówienie czeka na sprawdzenie | nie wydajesz towaru |
-| `REJECTED` | zamówienie zamknięto bez zapłaty | zakładasz nowe, gdy kupujący chce zapłacić |
-| `EXPIRED` | minął czas albo kupujący anulował płatność | zakładasz nowe, gdy kupujący chce zapłacić |
+| `REJECTED` | minął czas, a kupujący zaczął już płacić | sprawdzasz `payments`, zanim [założysz nowe](#nowe-zamówienie-po-zamkniętym) |
+| `EXPIRED` | minął czas i nikt nie próbował zapłacić albo kupujący anulował zamówienie | sprawdzasz `payments`, zanim [założysz nowe](#nowe-zamówienie-po-zamkniętym) |
 | `REFUNDED` | zwrócono całą kwotę | zamykasz sprawę |
 
-Czas na zapłatę i liczbę prób ustawiasz w panelu, w ustawieniach projektu.
+Czas na zapłatę i liczbę prób ustawiasz w panelu, w ustawieniach projektu. Administrator projektu może też zmienić stan zamówienia ręcznie.
+
+### Nowe zamówienie po zamkniętym
+
+Zamówienie w stanie `REJECTED` albo `EXPIRED` może mieć płatność, której wynik nie jest jeszcze znany. Gdy ta płatność się uda, zamówienie przejdzie w `PAID`, mimo że było zamknięte. Zbyt szybko założone nowe zamówienie pozwala więc kupującemu zapłacić dwa razy.
+
+1. Odczytaj zamknięte zamówienie i sprawdź jego `payments`.
+2. Gdy któraś płatność ma stan `PENDING`, poczekaj na jej wynik. Gdy któraś ma stan `PAID`, nie zakładaj nowego zamówienia.
+3. W pozostałych przypadkach załóż nowe zamówienie z nowym `merchantId`. Stary numer dałby `ORDER_ALREADY_EXISTS`.
+
+Nowy `merchantId` zbuduj z numeru zamówienia w sklepie i id zamkniętego zamówienia:
+
+```text
+shop-1001/7b0f1a52-3c4d-4e5f-8a9b-0c1d2e3f4a5b
+```
+
+Powtórzone żądanie wyśle wtedy ten sam numer i też nie założy duplikatu. Metoda `orders.listForInvoice` z numerem `shop-1001` zwróci pierwsze zamówienie i wszystkie następne. Rozpoznaje je tylko wtedy, gdy po numerze i ukośniku jest samo id w formacie UUID.
+
+Nadal obsługuj powiadomienia o zamkniętym zamówieniu. Gdy mimo wszystko opłacone zostaną oba, [zwróć](/pl/refunds/) nadpłatę.
 
 ### Stany płatności
 

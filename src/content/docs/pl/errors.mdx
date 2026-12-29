@@ -43,10 +43,11 @@ Zapisuj id żądania w logu. Podaj je, gdy piszesz do nas o problemie.
 | `401` | `INVALID_API_KEY` | sprawdź [klucz API](/pl/getting-started/) |
 | `404` | `ORDER_NOT_FOUND` i podobne | sprawdź id, rekordu nie ma w tym projekcie |
 | `404` | `NOT_FOUND` | sprawdź adres API, nie ma takiej ścieżki |
-| `409` | `ORDER_ALREADY_EXISTS` | użyj zamówienia, które już istnieje |
+| `409` | `ORDER_ALREADY_EXISTS` | odczytaj istniejące zamówienie i sprawdź jego stan, bo może być już [zamknięte](/pl/first-payment/#nowe-zamówienie-po-zamkniętym) |
 | `409` | `ORDER_INVALID_STATUS` | odczytaj zamówienie, jego stan nie pozwala na tę operację |
 | `409` | `PAYMENT_IN_PROGRESS` | poczekaj na wynik trwającej płatności |
 | `422` | `RESULT_TOO_LARGE` | zawęź filtr listy |
+| `429` | `TOO_MANY_REQUESTS` | wyślij żądanie ponownie po czasie z nagłówka `Retry-After` |
 
 Kody zwrotów, subskrypcji i bonów są na ich stronach. Pełną listę kodów płatności ma [startPayment](/pl/reference/#startPayment).
 
@@ -75,7 +76,7 @@ Limit czasu, zerwane połączenie i błąd `5xx` znaczą „nie wiadomo”, a ni
 
 | Wywołanie | Jak sprawdzić | Czy można powtórzyć |
 |---|---|---|
-| `orders.create` | powtórz z tym samym `merchantId` | tak, drugie zamówienie nie powstanie |
+| `orders.create` | `orders.createIdempotent` z tym samym `merchantId` | tak, drugie zamówienie nie powstanie |
 | `payments.create` | `orders.get`, stan i `payments` | tak, z tym samym kluczem idempotencji |
 | `payments.createManual` | `orders.get`, pole `payments` | dopiero gdy wpłaty nie ma |
 | `payments.refund` | `payments.get`, pole `refundedAmount`, i panel | dopiero gdy zwrotu nie ma |
@@ -86,11 +87,17 @@ Limit czasu, zerwane połączenie i błąd `5xx` znaczą „nie wiadomo”, a ni
 
 ### Zamówienie
 
-Ten kod powtarza zakładanie zamówienia i nie tworzy duplikatu. Gdy zamówienie już powstało, odzyskuje jego id i adres płatności.
+Metoda `orders.createIdempotent` zakłada zamówienie albo odzyskuje to, które już istnieje pod tym samym `merchantId`. Szuka go po każdym błędzie, także po przerwanym połączeniu.
 
 <Example id="safe-create" />
 
-Gdy odzyskane zamówienie nie przyjmuje już płatności, `orders.paywallUrl` zgłosi `ORDER_INVALID_STATUS`. Zajmij się wtedy jego stanem, zamiast wysyłać kupującego do zapłaty.
+Gdy nie znajdzie zamówienia, zgłosi pierwotny błąd. Jeśli to limit czasu, błąd sieci albo `5xx`, wywołaj ją ponownie z tym samym `merchantId`.
+
+Odzyskane zamówienie może być już opłacone albo zamknięte. `paywallUrl` ma wtedy wartość `null`, więc nie wysyłaj kupującego do zapłaty, tylko sprawdź stan zamówienia:
+
+- `PAID`: gotowe, kupujący już zapłacił.
+- `REJECTED` albo `EXPIRED`: sprawdź `payments`, zanim założysz [nowe zamówienie](/pl/first-payment/#nowe-zamówienie-po-zamkniętym). Potrzebuje nowego `merchantId`.
+- Pozostałe stany opisuje [Pierwsza płatność](/pl/first-payment/#stany-zamówienia).
 
 ### Płatność
 

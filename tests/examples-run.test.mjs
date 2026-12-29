@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
 import { createServer } from "node:net";
-import { readdirSync } from "node:fs";
+import { mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { API_KEY, startMockApi } from "./support/mock-api.mjs";
@@ -11,6 +11,13 @@ import { prepareExample, runExample, skipReason } from "./support/run-example.mj
 
 const SECRET = "example-webhook-secret";
 const UNKNOWN_ID = "11111111-2222-4333-8444-555555555555";
+
+/** The API writes the order, which later reaches `status`, but its answer never arrives. */
+const createdButLost = (status = "CREATED") => (_request, usual, { orders }) => {
+  const { body } = usual();
+  orders.get(body.orderId).status = status;
+  return null;
+};
 
 /**
  * What each example has to do. `operations` are the requests in order, `output` what it prints.
@@ -256,28 +263,28 @@ const SCENARIOS = {
     { name: "first time", operations: ["createOrder"], output: /https:\/\/paywall\.example\// },
     {
       name: "order written, answer lost",
-      answers: {
-        createOrder: ({ attempt }, usual) => {
-          const answer = usual();
-          return attempt === 1 ? null : answer;
-        },
-      },
-      operations: ["createOrder", "createOrder", "listInvoiceOrders", "getPaywallUrl"],
+      answers: { createOrder: createdButLost() },
+      operations: ["createOrder", "listInvoiceOrders", "getPaywallUrl"],
       output: /https:\/\/paywall\.example\//,
-      check: ([first, second]) => assert.deepEqual(first.body, second.body),
     },
+    ...["PAID", "REJECTED"].map((status) => ({
+      name: `the recovered order is ${status}`,
+      answers: { createOrder: createdButLost(status) },
+      operations: ["createOrder", "listInvoiceOrders", "getPaywallUrl"],
+      output: new RegExp(`status: ${status}`, "i"),
+      check: (_requests, { output }) => assert.doesNotMatch(output, /payment page/i),
+    })),
     {
       name: "request lost",
-      answers: {
-        createOrder: ({ attempt }, usual) => (attempt === 1 ? null : usual()),
-      },
-      operations: ["createOrder", "createOrder"],
-      output: /https:\/\/paywall\.example\//,
+      answers: { createOrder: () => null },
+      operations: ["createOrder", "listInvoiceOrders"],
+      output: /paycadoo/i,
+      fails: true,
     },
     {
       name: "refused",
       answers: { createOrder: (_r, _u, { failure }) => failure(400, "ORDER_RETURN_URL_MISSING") },
-      operations: ["createOrder"],
+      operations: ["createOrder", "listInvoiceOrders"],
       output: /ORDER_RETURN_URL_MISSING/,
       fails: true,
     },
@@ -333,7 +340,7 @@ for (const lang of ["js", "php"]) {
           assert.match(result.output, output);
           if (!fails) assert.doesNotMatch(result.output, /undefined|warning|notice|deprecated/i);
           assert.equal(result.code === 0, !fails, result.output);
-          check?.(api.requests);
+          check?.(api.requests, result);
         } finally {
           await api.close();
         }
@@ -414,6 +421,46 @@ for (const lang of ["js", "php"]) {
   );
 }
 
+/** What must never reach the sender of a notification. */
+const INTERNALS = /stack trace|exception|fatal|warning|example\.(js|php)|node_modules|shop\.db/i;
+
+const phpSkip = skipReason("php") || (await missingStorage("php"));
+const jsSkip = skipReason("js") || (await missingStorage("js"));
+
+for (const [name, setup] of [
+  ["the database is unavailable", { before: blockDatabase }],
+  ["the secret is empty", { secret: "" }],
+]) {
+  // PHP answers 200 after an error nobody caught when it displays errors, and it does by default.
+  test(`php webhook: ${name}, so the answer is 500 without details`, { skip: phpSkip }, async () => {
+    const receiver = await startReceiver("php", "http://127.0.0.1:9", setup);
+    try {
+      const response = await fetch(receiver.url, { method: "POST", body: "{}" });
+      assert.equal(response.status, 500);
+      assert.doesNotMatch(await response.text(), INTERNALS);
+    } finally {
+      await receiver.stop();
+    }
+  });
+
+  // Without a server the delivery fails, so Paycadoo sends it again.
+  test(`js webhook: ${name}, so the server does not start`, { skip: jsSkip }, () =>
+    assert.rejects(async () => {
+      const receiver = await startReceiver("js", "http://127.0.0.1:9", setup);
+      await receiver.stop();
+    }, /did not start/),
+  );
+}
+
+test("js webhook: an unreadable request gets no stack trace", { skip: jsSkip }, () =>
+  withReceiver("js", {}, async ({ url }) => {
+    const headers = { "content-type": "application/json; charset=unknown" };
+    const response = await fetch(url, { method: "POST", headers, body: "{}" });
+    assert.ok(response.status >= 400);
+    assert.doesNotMatch(await response.text(), INTERNALS);
+  }),
+);
+
 const notification = ({ id, status, price, currency }) => ({
   type: "order",
   order: { id, status, price, currency, payments: [] },
@@ -438,6 +485,7 @@ const withReceiver = async (lang, answers, body) => {
   try {
     await body({
       api,
+      url: receiver.url,
       send: async (event) => {
         const response = await fetch(receiver.url, {
           method: "POST",
@@ -461,6 +509,11 @@ const withReceiver = async (lang, answers, body) => {
   }
 };
 
+/** A directory in the place of the database file: SQLite cannot open it. */
+function blockDatabase(project) {
+  mkdirSync(join(project, "shop.db"));
+}
+
 const freePort = () =>
   new Promise((resolve) => {
     const server = createServer().listen(0, "127.0.0.1", () => {
@@ -469,11 +522,12 @@ const freePort = () =>
     });
   });
 
-const startReceiver = async (lang, apiUrl) => {
+const startReceiver = async (lang, apiUrl, { secret = SECRET, before } = {}) => {
   const { project, file, remove } = prepareExample("webhook", lang, apiUrl);
+  before?.(project);
   const port = await freePort();
   const [command, args] =
-    lang === "js" ? ["node", [file]] : ["php", ["-S", `127.0.0.1:${port}`, file]];
+    lang === "js" ? ["node", [file]] : ["php", ["-d", "display_errors=1", "-S", `127.0.0.1:${port}`, file]];
   const child = spawn(command, args, {
     cwd: project,
     stdio: "ignore",
@@ -481,7 +535,7 @@ const startReceiver = async (lang, apiUrl) => {
       ...process.env,
       PORT: String(port),
       PAYCADOO_API_KEY: API_KEY,
-      PAYCADOO_WEBHOOK_SECRET: SECRET,
+      PAYCADOO_WEBHOOK_SECRET: secret,
     },
   });
   const url = `http://127.0.0.1:${port}/webhooks/paycadoo`;

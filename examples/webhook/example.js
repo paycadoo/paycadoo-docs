@@ -3,7 +3,11 @@ import express from "express";
 import { createPaycadooClient, createWebhookVerifier } from "@paycadoo/client";
 
 const paycadoo = createPaycadooClient({ apiKey: process.env.PAYCADOO_API_KEY });
-const webhooks = createWebhookVerifier({ secret: process.env.PAYCADOO_WEBHOOK_SECRET });
+
+// With an empty secret real notifications would be refused, and anyone could sign a false one.
+const secret = process.env.PAYCADOO_WEBHOOK_SECRET;
+if (!secret) throw new Error("Set PAYCADOO_WEBHOOK_SECRET");
+const webhooks = createWebhookVerifier({ secret });
 
 // SQLite makes the example run without a server. Use the database of your shop here.
 const db = new DatabaseSync("shop.db");
@@ -12,19 +16,20 @@ db.exec("CREATE TABLE IF NOT EXISTS events (key TEXT PRIMARY KEY)");
 db.exec("CREATE TABLE IF NOT EXISTS shipments (order_id TEXT)");
 
 const app = express();
+app.set("env", "production"); // no stack traces in responses
 
 app.post(
   "/webhooks/paycadoo",
   express.text({ type: "application/json", limit: "1mb" }),
   async (request, response) => {
-    // 1. Check the signature. Another delivery would not repair a refused notification.
-    const result = webhooks.parse(request.body);
-    if (!result.ok) {
-      console.error(`Notification refused: ${result.reason}`);
-      return response.sendStatus(200);
-    }
-
     try {
+      // 1. Check the signature. Another delivery would not repair a refused notification.
+      const result = webhooks.parse(request.body);
+      if (!result.ok) {
+        console.error(`Notification refused: ${result.reason}`);
+        return response.sendStatus(200);
+      }
+
       // 2. Read the order: the signature does not cover the whole notification.
       const order = await paycadoo.orders.get(result.event.order.id);
       if (order === null) throw new Error("The order is not in this project");

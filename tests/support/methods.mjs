@@ -1,6 +1,7 @@
 /** Methods both clients have, by the operations of the API. */
 export const METHODS = new Set([
   "orders.create",
+  "orders.createIdempotent",
   "orders.get",
   "orders.listForInvoice",
   "orders.fillEmptyTitles",

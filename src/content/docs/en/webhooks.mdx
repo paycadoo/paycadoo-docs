@@ -11,7 +11,7 @@ This code receives a notification, checks the signature, reads the order from th
 
 The example uses SQLite so that it runs without a database server. In JavaScript it needs Node.js 22.13 or newer and the `express` package, in PHP the `pdo_sqlite` extension. In your shop use your own database.
 
-Paycadoo sends a notification when the status of an order or a refund changes. The first one comes right after the order is created, with the status `CREATED`.
+Paycadoo sends a notification when the status of an order or a refund changes. The first one comes right after the order is created, with the status `CREATED`. You also get a notification after each payment attempt starts and after its result, even when the status of the order has not changed. This happens, for example, after a rejected attempt.
 
 ## Set the address
 
@@ -31,7 +31,7 @@ Keep this order:
 3. In one database transaction save the status and the amounts, add the key and do what must happen only once.
 4. Respond with `200` only after the transaction is committed. On any error respond with `500`.
 
-If you respond with a code other than `2xx` or not at all, Paycadoo sends the notification again. That is why a failed read or write must give `500`. A `200` before the write can lose a paid order.
+If you respond with a code other than `2xx` or not at all, Paycadoo sends the notification again. That is why a failed read or write must give `500`, also when the database is unavailable or the key is missing in your configuration. A `200` before the write can lose a paid order.
 
 A notification with a wrong signature gets `200`, because sending it again would not repair anything. Paycadoo does not send it a second time, so check your log. A wrong key in your configuration refuses all notifications.
 
@@ -39,12 +39,14 @@ Respond quickly. Only schedule longer work, such as sending an email, in the tra
 
 ## Be ready for repeats
 
-One change is one notification, but the same notification may reach you more than once. This happens, for example, when your response is lost on the way.
+One event is one notification, but the same notification may reach you more than once. This happens, for example, when your response is lost on the way.
 
 - **Always copy the status and the amounts.** After a partial refund the status is still `PAID` and only `refundedAmount` changes. If you skipped such a notification, you would not see the refund.
 - **Do one-time work only for a new key.** The key is the id and the status of the order. Handing over the goods twice costs money.
 - **Build the key from the order you have read, not from the notification.** A late notification may have an older status than the order in the API.
 - **Save the key in the same transaction as the rest.** If you save it earlier and something fails later, the repeated notification looks as if it was already handled.
+
+Two notifications about the same order may arrive at the same time. The example reads the order before the transaction, so the slower one may overwrite a newer status with an older one. If your server handles several requests at once, take a lock on the order id before `orders.get` and release it after the transaction is committed.
 
 ## Notification body
 

@@ -15,7 +15,7 @@ Paycadoo does not charge the buyer automatically. At the end of each period it c
 
 1. On the billing date Paycadoo creates an order for the period that ends.
 2. It sends a [notification](/en/webhooks/) to the `webhookUrl` of the subscription.
-3. You get the payment address with `orders.paywallUrl` and pass it to the buyer.
+3. You get the payment address with `orders.paywallUrl` and pass it to the buyer. Set the “Default shop URL” in the panel first. An order from a subscription has no `returnUrl` of its own, so without the default address you get `ORDER_RETURN_URL_MISSING`.
 4. From there everything works as with a [regular order](/en/first-payment/).
 
 An item that ran only for a part of the period is counted proportionally. The time when an item is paused is not billed. If the amount of the period is zero, no order is created.
