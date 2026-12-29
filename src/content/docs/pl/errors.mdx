@@ -105,6 +105,6 @@ Odczytaj zamówienie po limicie czasu, błędzie sieci, błędzie `5xx` i po ka�
 
 - Zamówienie jest `PAID`: gotowe, nie rozpoczynaj kolejnej płatności.
 - Jest płatność `PENDING`: poczekaj na powiadomienie. Kupujący może jeszcze za nią zapłacić.
-- Nie ma otwartej płatności: powtórz z tym samym kluczem albo rozpocznij nową próbę z nowym kluczem, gdy poprzednia ma stan `REJECTED`.
+- Nie ma otwartej płatności: powtórz z tym samym kluczem albo rozpocznij nową próbę z nowym kluczem, gdy poprzednia ma stan `REJECTED` albo opłaciła tylko część zamówienia.
 
 Gotowy kod jest w [Pierwszej płatności](/pl/first-payment/#gdy-wywołanie-kończy-się-błędem). Nowa płatność bez tego sprawdzenia może pobrać pieniądze dwa razy.

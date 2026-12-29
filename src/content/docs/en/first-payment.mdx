@@ -124,9 +124,9 @@ Two attempts with different keys in one order are two separate payments, and the
 
 - Always repeat the same request with the same key.
 - Do not start a new attempt while the previous one is `PENDING`. Wait for its result.
-- Use a new key only when the previous attempt is `REJECTED`.
+- Use a new key only when the previous attempt is `REJECTED` or paid only a part of the order, for example with a [voucher](/en/vouchers/).
 
-If both are paid anyway, [refund](/en/refunds/) the overpayment.
+If both are paid anyway, [refund](/en/refunds/) the overpayment. When the refunds reach the price of the order, it changes to `REFUNDED` even though you keep one payment. Do not treat it as cancelled then.
 :::
 
 With a key the client repeats the request itself after a broken connection. Without a key it sends the request exactly once.

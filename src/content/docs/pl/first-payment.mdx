@@ -124,9 +124,9 @@ Dwie próby z różnymi kluczami w jednym zamówieniu to dwie osobne płatności
 
 - To samo żądanie ponawiaj zawsze z tym samym kluczem.
 - Nie rozpoczynaj nowej próby, gdy poprzednia ma stan `PENDING`. Poczekaj na jej wynik.
-- Nowego klucza użyj dopiero wtedy, gdy poprzednia próba ma stan `REJECTED`.
+- Nowego klucza użyj dopiero wtedy, gdy poprzednia próba ma stan `REJECTED` albo opłaciła tylko część zamówienia, na przykład [bonem](/pl/vouchers/).
 
-Jeśli mimo to obie zostaną opłacone, [zwróć](/pl/refunds/) nadpłatę.
+Jeśli mimo to obie zostaną opłacone, [zwróć](/pl/refunds/) nadpłatę. Gdy zwroty osiągną cenę zamówienia, przejdzie ono w `REFUNDED`, choć jedna wpłata zostaje u Ciebie. Nie traktuj go wtedy jako anulowanego.
 :::
 
 Z kluczem klient sam powtarza żądanie po zerwanym połączeniu. Bez klucza wysyła je dokładnie raz.
