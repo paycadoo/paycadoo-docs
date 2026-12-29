@@ -1,0 +1,25 @@
+---
+import { LANGUAGE_KEY } from "~/language.mjs";
+import Plain from "~/layouts/Plain.astro";
+---
+
+<Plain title="Paycadoo Docs">
+  <script is:inline slot="head" define:vars={{ LANGUAGE_KEY }}>
+    let saved = null;
+    try {
+      saved = localStorage.getItem(LANGUAGE_KEY);
+    } catch {}
+    const wanted = [saved, ...navigator.languages].map((language) => language?.slice(0, 2).toLowerCase());
+    location.replace(`/${wanted.find((language) => language === "pl" || language === "en") ?? "en"}/`);
+  </script>
+  <section lang="pl">
+    <h1>Dokumentacja Paycadoo</h1>
+    <p>Jak przyjmować płatności w swoim sklepie.</p>
+    <a href="/pl/">Czytaj po polsku</a>
+  </section>
+  <section lang="en">
+    <h2>Paycadoo documentation</h2>
+    <p>How to take payments in your shop.</p>
+    <a href="/en/">Read in English</a>
+  </section>
+</Plain>

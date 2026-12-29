@@ -1,0 +1,40 @@
+---
+title: Vouchers
+description: Issue a voucher in a promotion campaign and accept a payment with it.
+---
+
+import Example from "~/components/Example.astro";
+
+This code issues a voucher worth 100.00 in the currency of the campaign and prints its code.
+
+<Example id="voucher" />
+
+A voucher belongs to a campaign. You create a campaign in the panel, in the “Promotion campaigns” section. You find its id in the address of the campaign page, after `/vouchers/`.
+
+- `groupId` is the id of the campaign.
+- `startBalance` is the value of the voucher in the smallest unit of the currency.
+- The voucher takes its currency and expiry date from the campaign.
+
+All fields: [createVoucher](/en/reference/#createVoucher).
+
+## Pay with a voucher
+
+If you choose the method yourself, [start a payment](/en/first-payment/) with the method `voucher` and the code in the `voucherCode` field. If the voucher is worth less than the order, send in `amount` how much you want to take from it. The buyer pays the rest with another method.
+
+## Refusals
+
+| Code | What it means |
+|---|---|
+| `VOUCHER_GROUP_NOT_FOUND` | there is no such campaign |
+| `VOUCHER_INVALID` | there is no voucher with this code |
+| `VOUCHER_INSUFFICIENT_FUNDS` | the voucher does not have enough funds |
+| `VOUCHER_CURRENCY_MISMATCH` | the voucher is in another currency |
+| `VOUCHER_EXPIRED` | the voucher has expired |
+| `VOUCHER_BLOCKED` | the voucher is blocked |
+| `VOUCHER_CANCELLED` | the voucher is cancelled |
+
+The first code concerns issuing a voucher, the others paying with one.
+
+## When the call was interrupted
+
+The client does not repeat issuing a voucher, because each call creates a new voucher with money on it. After a time limit or a broken connection check the campaign in the panel before you issue the voucher again.

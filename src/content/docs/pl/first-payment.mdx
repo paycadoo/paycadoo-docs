@@ -1,0 +1,144 @@
+---
+title: Pierwsza płatność
+description: Załóż zamówienie, przekieruj kupującego na stronę płatności i sprawdź wynik. Albo rozpocznij płatność wybraną metodą.
+---
+
+import Example from "~/components/Example.astro";
+
+Tu przyjmiesz płatność od początku do końca: od zamówienia do sprawdzenia, że pieniądze wpłynęły.
+
+1. Zakładasz zamówienie i zapisujesz jego id.
+2. Przekierowujesz kupującego na `paywallUrl`.
+3. Kupujący płaci i wraca na `returnUrl`.
+4. Paycadoo wysyła powiadomienie na `webhookUrl`.
+5. Odczytujesz zamówienie z API i dopiero wtedy wydajesz towar.
+
+## Załóż zamówienie
+
+<Example id="first-payment" />
+
+- `merchantId` to numer zamówienia w Twoim sklepie. Drugie zamówienie z tym samym numerem dostanie odmowę `ORDER_ALREADY_EXISTS`, więc powtórzone żądanie nie założy duplikatu. Numer pozostaje zajęty także po zamknięciu zamówienia. Zobacz [Nowe zamówienie po zamkniętym](#nowe-zamówienie-po-zamkniętym).
+- `price` to kwota do zapłaty w groszach. `12900` to 129,00 zł.
+- `customer.id` to stały identyfikator kupującego w Twoim sklepie.
+- `returnUrl` to adres, na który kupujący wraca po płatności.
+- `webhookUrl` to adres na Twoim serwerze, który odbiera [powiadomienia](/pl/webhooks/).
+
+Możesz pominąć `returnUrl` i `webhookUrl`, gdy masz ustawione adresy domyślne w panelu. Bez jednych i drugich dostaniesz `ORDER_RETURN_URL_MISSING` albo `ORDER_WEBHOOK_URL_MISSING`. W obu adresach możesz użyć znaczników `{{orderId}}` i `{{merchantId}}`. Paycadoo wstawi w ich miejsce numery zamówienia.
+
+Wszystkie pola: [createOrder](/pl/reference/#createOrder).
+
+## Przekieruj kupującego
+
+Wyślij kupującego na `paywallUrl`. Na tej stronie wybierze metodę i zapłaci. Gdy odrzucona próba nie zamknęła zamówienia, może spróbować jeszcze raz.
+
+Adres możesz pobrać ponownie metodą `orders.paywallUrl`. Dla zamówienia, które nie przyjmuje już płatności, dostaniesz `ORDER_INVALID_STATUS`.
+
+## Sprawdź wynik
+
+Powrót kupującego na `returnUrl` nie jest dowodem zapłaty. Kupujący może otworzyć ten adres sam albo zamknąć przeglądarkę zaraz po płatności. O wyniku mówi stan zamówienia w API.
+
+<Example id="check-order" />
+
+Odczytaj zamówienie po każdym [powiadomieniu](/pl/webhooks/). Możesz to zrobić także na stronie powrotu, żeby pokazać kupującemu aktualny stan.
+
+### Stany zamówienia
+
+| Stan | Co znaczy | Co robisz |
+|---|---|---|
+| `CREATED` | nikt jeszcze nie próbował zapłacić | czekasz |
+| `PENDING` | trwa płatność albo poprzednia próba się nie udała | czekasz |
+| `PAID` | zamówienie jest opłacone | wydajesz towar |
+| `SUSPICIOUS` | kwota wpłynęła, ale zamówienie czeka na sprawdzenie | nie wydajesz towaru |
+| `REJECTED` | minął czas, a kupujący zaczął już płacić | sprawdzasz `payments`, zanim [założysz nowe](#nowe-zamówienie-po-zamkniętym) |
+| `EXPIRED` | minął czas i nikt nie próbował zapłacić albo kupujący anulował zamówienie | sprawdzasz `payments`, zanim [założysz nowe](#nowe-zamówienie-po-zamkniętym) |
+| `REFUNDED` | zwrócono całą kwotę | zamykasz sprawę |
+
+Czas na zapłatę i liczbę prób ustawiasz w panelu, w ustawieniach projektu. Administrator projektu może też zmienić stan zamówienia ręcznie.
+
+### Nowe zamówienie po zamkniętym
+
+Zamówienie w stanie `REJECTED` albo `EXPIRED` może mieć płatność, której wynik nie jest jeszcze znany. Gdy ta płatność się uda, zamówienie przejdzie w `PAID`, mimo że było zamknięte. Zbyt szybko założone nowe zamówienie pozwala więc kupującemu zapłacić dwa razy.
+
+1. Odczytaj zamknięte zamówienie i sprawdź jego `payments`.
+2. Gdy któraś płatność ma stan `PENDING`, poczekaj na jej wynik. Gdy któraś ma stan `PAID`, nie zakładaj nowego zamówienia.
+3. W pozostałych przypadkach załóż nowe zamówienie z nowym `merchantId`. Stary numer dałby `ORDER_ALREADY_EXISTS`.
+
+Nowy `merchantId` zbuduj z numeru zamówienia w sklepie i id zamkniętego zamówienia:
+
+```text
+shop-1001/7b0f1a52-3c4d-4e5f-8a9b-0c1d2e3f4a5b
+```
+
+Powtórzone żądanie wyśle wtedy ten sam numer i też nie założy duplikatu. Metoda `orders.listForInvoice` z numerem `shop-1001` zwróci pierwsze zamówienie i wszystkie następne. Rozpoznaje je tylko wtedy, gdy po numerze i ukośniku jest samo id w formacie UUID.
+
+Nadal obsługuj powiadomienia o zamkniętym zamówieniu. Gdy mimo wszystko opłacone zostaną oba, [zwróć](/pl/refunds/) nadpłatę.
+
+### Stany płatności
+
+Jedno zamówienie może mieć kilka płatności, bo każda próba jest osobną płatnością. Znajdziesz je w polu `payments` zamówienia.
+
+| Stan | Co znaczy |
+|---|---|
+| `PENDING` | wynik nie jest jeszcze znany |
+| `PAID` | płatność się udała |
+| `REJECTED` | płatność się nie udała |
+| `REFUNDED` | płatność zwrócono w całości |
+
+## Płatność wybraną metodą
+
+Gdy kupujący wybiera metodę w Twoim sklepie, załóż zamówienie tak samo, a potem rozpocznij płatność.
+
+<Example id="direct-payment" />
+
+`ip`, `userAgentHeader` i `acceptHeader` to dane przeglądarki kupującego, nie Twojego serwera. Przepisz je z żądania, które od niego dostajesz.
+
+### Co zrobić z odpowiedzią
+
+| Odpowiedź | Co znaczy | Co robisz |
+|---|---|---|
+| `redirectUrl` ma adres | kupujący dokończy płatność na innej stronie | przekierowujesz go |
+| `redirectUrl` to `null`, stan `PENDING` | nie ma dokąd przekierować, na przykład kupujący potwierdza BLIK w aplikacji banku | czekasz na powiadomienie |
+| stan `REJECTED` | operator odrzucił płatność, powód jest w `rejectReason` | pokazujesz powód i pozwalasz spróbować jeszcze raz |
+
+Takie odrzucenie przychodzi jako zwykła odpowiedź, a nie jako błąd. Zawsze sprawdzaj stan.
+
+### Metody i ich dane
+
+Nazwę metody podajesz w `paymentMethodId`, a jej dane w `paymentMethodData`.
+
+| Metoda | Wymagane dane |
+|---|---|
+| `pay_by_link_blik` | brak |
+| `blik` | `blikCode` albo `paymentTokenId` |
+| `card` | `cardOneTimeToken` albo `paymentTokenId` |
+| `voucher` | `voucherCode` |
+
+API nie przyjmuje numerów kart. Jeśli nie masz tokenu karty, wyślij kupującego na stronę płatności. Pozostałe pola opisuje [startPayment](/pl/reference/#startPayment).
+
+### Klucz idempotencji
+
+Wygeneruj jeden klucz na jedną próbę zapłaty i zapisz go przed wysłaniem żądania. Powtórzone żądanie z tym samym kluczem nie zakłada drugiej płatności. Nowa próba kupującego potrzebuje nowego klucza.
+
+Z kluczem klient sam powtarza żądanie po zerwanym połączeniu. Bez klucza wysyła je dokładnie raz.
+
+Operator może odpowiadać ponad minutę, dlatego klient czeka do 90 sekund. Ustaw co najmniej tyle samo na swoim serwerze, na przykład w `max_execution_time` i w serwerze proxy.
+
+### Gdy wywołanie kończy się błędem
+
+Po limicie czasu, błędzie sieci, błędzie `5xx` i każdym `409` płatność może już istnieć. Odczytaj zamówienie, zanim zrobisz cokolwiek innego.
+
+<Example id="payment-errors" />
+
+- `PAYMENT_IN_PROGRESS` znaczy, że inna próba czeka na operatora. Nie rozpoczynaj kolejnej.
+- `ORDER_INVALID_STATUS` może znaczyć, że zamówienie jest już opłacone. Taki kod dostaje też powtórka z tym samym kluczem, gdy pierwsza próba się udała.
+- `TOO_MANY_PAYMENTS` znaczy, że zamówienie wyczerpało limit prób.
+
+Całość opisują [Błędy i ponawianie](/pl/errors/).
+
+## Płatność poza Paycadoo
+
+Gdy pieniądze wpłynęły inną drogą, na przykład przelewem na Twoje konto, zapisz wpłatę przy zamówieniu.
+
+<Example id="manual-payment" />
+
+Bez pola `amount` wpłata obejmuje całą pozostałą kwotę. Możesz ją zapisać także przy zamówieniu, które wygasło albo zostało odrzucone. Opłacone zamówienie daje `ORDER_INVALID_STATUS`. Zanim powtórzysz przerwane wywołanie, sprawdź `payments` zamówienia, bo każde udane wywołanie zapisuje nową wpłatę.

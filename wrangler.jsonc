@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Only static files from `npm run build`, no Worker code.
+  "name": "paycadoo-docs",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  },
+  // No routes on purpose: attaching docs.paycadoo.com is a separate, deliberate step.
+  "workers_dev": true,
+  "preview_urls": true
+}

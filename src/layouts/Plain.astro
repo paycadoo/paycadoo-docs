@@ -1,0 +1,68 @@
+---
+import "@fontsource-variable/manrope";
+import logo from "~/assets/logo-light.svg?raw";
+
+/** A page outside the documentation: one short message in both languages. */
+type Props = { title: string };
+
+const logoShape = logo.match(/ d="([^"]+)"/)?.[1];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>{Astro.props.title}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <slot name="head" />
+  </head>
+  <body>
+    <svg role="img" aria-label="Paycadoo" viewBox="0 0 1769.91 305.68"><path d={logoShape}></path></svg>
+    <main><slot /></main>
+  </body>
+</html>
+
+<style>
+  :root {
+    color-scheme: light dark;
+    --text: light-dark(#303752, #c3c8d9);
+    --strong: light-dark(#0d1330, #ffffff);
+    --brand: light-dark(#00258c, #b3c3ff);
+    background: light-dark(#ffffff, #0e1220);
+  }
+  body {
+    display: grid;
+    align-content: center;
+    gap: 3rem;
+    box-sizing: border-box;
+    min-height: 100svh;
+    max-width: 44rem;
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+    color: var(--text);
+    font: 1rem/1.75 "Manrope Variable", system-ui, sans-serif;
+  }
+  svg {
+    width: 11rem;
+    fill: var(--brand);
+  }
+  main {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 2.5rem;
+  }
+  main :global(:is(h1, h2)) {
+    margin: 0 0 0.5rem;
+    color: var(--strong);
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  main :global(p) {
+    margin: 0 0 1rem;
+  }
+  main :global(a) {
+    color: var(--brand);
+    font-weight: 600;
+  }
+</style>

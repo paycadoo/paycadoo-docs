@@ -1,0 +1,49 @@
+---
+import type { Body, Field } from "~/reference/model";
+import type { Ui } from "~/reference/ui";
+import Blocks from "./Blocks.astro";
+
+/** Fields with their type, limits and nested fields. A list, not a table, so it fits a phone. */
+type Props = {
+  body: Omit<Body, "fields"> & { fields: (Field & { in?: string })[] };
+  t: Ui;
+  /** Off for responses, where "required" says nothing to the reader. */
+  showRequired?: boolean;
+};
+
+const { body, t, showRequired = true } = Astro.props;
+---
+
+<Blocks blocks={body.description} />
+{
+  body.choices.map(({ kind, names }) => (
+    <p class="spec-text">
+      {t[kind]} {names.map((name, index) => <>{index > 0 && ", "}<code>{name}</code></>)}
+    </p>
+  ))
+}
+<ul class="fields">
+  {
+    body.fields.map((field) => (
+      <li>
+        <div class="field-head">
+          <code class="field-name">{field.name}</code>
+          <span class="field-type">{field.type}</span>
+          {field.in && <span class="field-note">{t.in[field.in] ?? field.in}</span>}
+          {showRequired && field.required && <span class="field-required">{t.required}</span>}
+        </div>
+        {field.constraints.length > 0 && (
+          <div class="field-limits">
+            {field.constraints.map(({ kind, values }) => (
+              <span>
+                {t.constraints[kind]} {values.map((value, index) => <>{index > 0 && ", "}<code>{value}</code></>)}
+              </span>
+            ))}
+          </div>
+        )}
+        <Blocks blocks={field.description} />
+        {field.body.fields.length > 0 && <Astro.self body={field.body} t={t} showRequired={showRequired} />}
+      </li>
+    ))
+  }
+</ul>

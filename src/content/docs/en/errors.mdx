@@ -1,0 +1,110 @@
+---
+title: Errors and retries
+description: Tell a refusal from an unknown result, see what the client repeats itself and finish an interrupted write without charging twice.
+---
+
+import Example from "~/components/Example.astro";
+
+This code splits errors into two groups: a refusal, after which nothing was created, and an unknown result, after which you have to check the state.
+
+<Example id="errors" />
+
+Always check the error code, not the text of the message. The code is stable, the message may change.
+
+## Error classes
+
+| JavaScript | PHP | When |
+|---|---|---|
+| `PaycadooHttpError` | `HttpException` | the API responded with an error |
+| `PaycadooNetworkError` | `NetworkException` | the connection failed or was broken |
+| `PaycadooTimeoutError` | `TimeoutException` | a time limit passed |
+| `PaycadooConfigError` | `ConfigException` | the client got wrong settings and sent nothing |
+| `PaycadooError` | `PaycadooException` | the base class of all the above |
+
+The PHP classes are in the `Paycadoo\Exception` namespace.
+
+| What you read | JavaScript | PHP |
+|---|---|---|
+| HTTP code | `error.status` | `getStatus()` |
+| error code | `error.code` | `getErrorCode()` |
+| details, for example wrong fields | `error.details` | `getDetails()` |
+| the payment the error is about | `error.paymentId` | `getPaymentId()` |
+| request id | `error.requestId` | `getRequestId()` |
+| number of attempts | `error.attempts` | `getAttempts()` |
+
+Save the request id in your log. Include it when you write to us about a problem.
+
+## Most common codes
+
+| HTTP | Code | What to do |
+|---|---|---|
+| `400` | `VALIDATION_ERROR` | correct the fields named in the details |
+| `401` | `UNAUTHORIZED` | add the API key to the request |
+| `401` | `INVALID_API_KEY` | check your [API key](/en/getting-started/) |
+| `404` | `ORDER_NOT_FOUND` and similar | check the id, the record is not in this project |
+| `404` | `NOT_FOUND` | check the API address, there is no such path |
+| `409` | `ORDER_ALREADY_EXISTS` | read the existing order and check its status, it may already be [closed](/en/first-payment/#a-new-order-after-a-closed-one) |
+| `409` | `ORDER_INVALID_STATUS` | read the order, its status does not allow this operation |
+| `409` | `PAYMENT_IN_PROGRESS` | wait for the result of the payment in progress |
+| `422` | `RESULT_TOO_LARGE` | narrow the filter of the list |
+| `429` | `TOO_MANY_REQUESTS` | send the request again after the time in the `Retry-After` header |
+
+The codes of refunds, subscriptions and vouchers are on their pages. The full list of payment codes is in [startPayment](/en/reference/#startPayment).
+
+Methods that read one record, for example `orders.get`, return `null` when that record does not exist. A bare `NOT_FOUND` is always an error.
+
+## What the client repeats itself
+
+The client repeats reads and the calculation of a subscription price. It does so after a broken connection, after the time limit of one attempt and after the codes `408`, `425`, `429`, `500`, `502`, `503` and `504`. By default it makes up to three attempts and waits a random time between them. If the response has a `Retry-After` header, it waits as long as the header says.
+
+It does not repeat writes, because after a broken connection nobody knows whether the API carried them out. A repeat could return the money twice or create a second subscription.
+
+There is one exception: `payments.create` with an idempotency key. The API then recognizes the repeat and does not create a second payment.
+
+## Time limits
+
+| Call | One attempt | Whole call with repeats |
+|---|---|---|
+| `payments.create` | 90 seconds | 90 seconds |
+| the others | 10 seconds | 30 seconds |
+
+You change them with the options `timeoutMs` and `totalTimeoutMs`. In the settings of the client they apply to all calls except `payments.create`. For that one, pass them with the call itself.
+
+## After an interrupted write
+
+A time limit, a broken connection and a `5xx` error mean “unknown”, not “failed”. First check what was created.
+
+| Call | How to check | Can you repeat it |
+|---|---|---|
+| `orders.create` | `orders.createIdempotent` with the same `merchantId` | yes, no second order is created |
+| `payments.create` | `orders.get`, the status and `payments` | yes, with the same idempotency key |
+| `payments.createManual` | `orders.get`, the `payments` field | only when the payment is not there |
+| `payments.refund` | `payments.get`, the `refundedAmount` field, and the panel | only when the refund is not there |
+| `subscriptions.create` | the panel | only when the subscription is not there |
+| `subscriptions.items.insert` | `subscriptions.items.list` | only when the item is not there |
+| `subscriptions.items.setEndsAt` | no need | yes, with the same date |
+| `vouchers.generateOne` | the panel | only when the voucher is not there |
+
+### Order
+
+`orders.createIdempotent` creates an order or recovers the one that already exists under the same `merchantId`. It looks for it after every error, also after a broken connection.
+
+<Example id="safe-create" />
+
+If it finds no order, it throws the original error. If that is a time limit, a network error or a `5xx`, call it again with the same `merchantId`.
+
+The recovered order may already be paid or closed. `paywallUrl` is then `null`, so do not send the buyer to pay, but check the status of the order:
+
+- `PAID`: done, the buyer has already paid.
+- `REJECTED` or `EXPIRED`: check `payments` before you create a [new order](/en/first-payment/#a-new-order-after-a-closed-one). It needs a new `merchantId`.
+- [First payment](/en/first-payment/#order-statuses) describes the other statuses.
+
+### Payment
+
+Read the order after a time limit, a network error, a `5xx` error and after every `409`. This includes `ORDER_INVALID_STATUS`: a repeat with the same key gets this code when the order has been paid in the meantime. Do the same after any refusal when the client sent the request more than once.
+
+- The order is `PAID`: done, do not start another payment.
+- There is a `PENDING` payment: wait for the notification. The buyer may still pay it.
+- There is no open payment: repeat with the same key, or start a new attempt with a new key when the previous one is `REJECTED`.
+
+Ready code is in [First payment](/en/first-payment/#when-the-call-ends-with-an-error). A new payment without this check can charge the buyer twice.

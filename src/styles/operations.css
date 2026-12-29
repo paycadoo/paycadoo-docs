@@ -1,0 +1,224 @@
+/* The operation list (src/components/Operations.astro). */
+.operations {
+  --rule: 1px solid var(--sl-color-hairline-light);
+  color: var(--sl-color-gray-2);
+  overflow-wrap: anywhere;
+
+  code {
+    font-family: var(--__sl-font-mono);
+    font-size: 0.875em;
+  }
+  :is(.spec-text, .spec-list, .codes) code {
+    padding: 0.1em 0.3em;
+    border-radius: 0.25rem;
+    background: var(--sl-color-bg-inline-code);
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  :is(h2, h3, h4) {
+    color: var(--sl-color-white);
+    line-height: var(--sl-line-height-headings);
+    font-weight: 700;
+    text-wrap: balance;
+  }
+  h2 {
+    margin-top: 4rem;
+    font-size: var(--sl-text-h2);
+  }
+  h3 {
+    font-size: var(--sl-text-xl);
+  }
+  h3 a {
+    color: inherit;
+    text-decoration: none;
+  }
+  h3 a:hover {
+    text-decoration: underline;
+  }
+  h4 {
+    margin-top: 1.75rem;
+    font-size: var(--sl-text-base);
+  }
+  article {
+    margin-top: 2rem;
+    padding-top: 2rem;
+    border-top: var(--rule);
+  }
+
+  .spec-text,
+  .spec-list {
+    margin-top: 0.75rem;
+  }
+  .spec-list li {
+    position: relative;
+    padding-inline-start: 1.1rem;
+  }
+  .spec-list li + li {
+    margin-top: 0.4rem;
+  }
+  .spec-list li::before {
+    content: "";
+    position: absolute;
+    inset: 0.7em auto auto 0;
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 0.125rem;
+    background: var(--sl-color-text-accent);
+  }
+
+  .index-group {
+    margin-top: 1.5rem;
+  }
+  .index-title {
+    color: var(--sl-color-white);
+    font-weight: 700;
+  }
+  .index-group a {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding-block: 0.35rem;
+    color: inherit;
+    text-decoration: none;
+  }
+  .index-group a:hover {
+    color: var(--sl-color-text-accent);
+    text-decoration: underline;
+  }
+
+  .verb {
+    flex: none;
+    min-width: 3.5rem;
+    font-family: var(--__sl-font-mono);
+    font-size: var(--sl-text-xs);
+    font-weight: 700;
+    color: var(--sl-color-green-high);
+  }
+  .verb.post {
+    color: var(--sl-color-text-accent);
+  }
+  .verb:is(.patch, .put) {
+    color: var(--sl-color-orange-high);
+  }
+  .verb.delete {
+    color: var(--sl-color-red-high);
+  }
+  .endpoint {
+    display: flex;
+    align-items: baseline;
+    margin-top: 0.5rem;
+    color: var(--sl-color-white);
+  }
+
+  .client {
+    margin-block: 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    background: var(--sl-color-gray-6);
+  }
+  .client > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+  }
+  .client > div + div {
+    margin-top: 0.25rem;
+  }
+  @media (max-width: 30rem) {
+    .client > div {
+      display: block;
+    }
+  }
+  .client dt {
+    min-width: 5.5rem;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+  .client dd {
+    min-width: 0;
+    margin: 0;
+    color: var(--sl-color-white);
+  }
+  .client code {
+    display: block;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .fields > li {
+    padding-block: 0.75rem;
+  }
+  .fields > li + li {
+    border-top: var(--rule);
+  }
+  .fields .fields {
+    margin-top: 0.5rem;
+    padding-inline-start: 1rem;
+    border-inline-start: 2px solid var(--sl-color-gray-5);
+  }
+  :is(.field-head, .field-limits) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.75rem;
+  }
+  .field-name {
+    color: var(--sl-color-white);
+    font-weight: 700;
+  }
+  :is(.field-type, .field-note, .field-limits) {
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+  .field-type {
+    font-family: var(--__sl-font-mono);
+    font-size: var(--sl-text-xs);
+  }
+  .field-required {
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    color: var(--sl-color-text-accent);
+  }
+  .fields .spec-text {
+    margin-top: 0.15rem;
+    font-size: var(--sl-text-sm);
+  }
+
+  .responses > li {
+    display: flex;
+    gap: 1rem;
+    padding-block: 0.4rem;
+  }
+  .responses > li > div {
+    flex: 1;
+    min-width: 0;
+  }
+  .status {
+    font-family: var(--__sl-font-mono);
+    font-size: var(--sl-text-sm);
+    line-height: 1.75rem;
+    font-weight: 700;
+  }
+  .status.ok {
+    color: var(--sl-color-green-high);
+  }
+  .status.failed {
+    color: var(--sl-color-red-high);
+  }
+  .codes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    margin-top: 0.15rem;
+    font-size: var(--sl-text-sm);
+  }
+  summary {
+    width: fit-content;
+    color: var(--sl-color-text-accent);
+    cursor: pointer;
+  }
+}

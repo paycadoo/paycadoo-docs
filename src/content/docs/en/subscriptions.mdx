@@ -1,0 +1,67 @@
+---
+title: Subscriptions
+description: Bill on a schedule. Create a subscription, add items, calculate the price of a period and end an item.
+---
+
+import Example from "~/components/Example.astro";
+
+This code creates a monthly subscription and adds one item to it.
+
+<Example id="subscription" />
+
+Paycadoo does not charge the buyer automatically. At the end of each period it creates an order for the amount of the items, and the buyer pays it.
+
+## How billing works
+
+1. On the billing date Paycadoo creates an order for the period that ends.
+2. It sends a [notification](/en/webhooks/) to the `webhookUrl` of the subscription.
+3. You get the payment address with `orders.paywallUrl` and pass it to the buyer. Set the “Default shop URL” in the panel first. An order from a subscription has no `returnUrl` of its own, so without the default address you get `ORDER_RETURN_URL_MISSING`.
+4. From there everything works as with a [regular order](/en/first-payment/).
+
+An item that ran only for a part of the period is counted proportionally. The time when an item is paused is not billed. If the amount of the period is zero, no order is created.
+
+## Create a subscription
+
+An item points to a product. You add products in the panel, in the “Subscriptions and products” section.
+
+- `interval` is `MINUTELY`, `WEEKLY`, `MONTHLY` or `CUSTOM`. For `CUSTOM` also send `customInterval`, for example `{ "months": 3 }`.
+- `firstBillingDate` is the day of the first billing. Use a date in the future, with a time zone.
+- `paymentInAdvance` must be `false`. Billing in advance gives the error `PAYMENT_IN_ADVANCE_UNSUPPORTED`.
+- `externalId` of an item is your identifier of what you bill for, for example a device number.
+
+All fields: [createSubscription](/en/reference/#createSubscription) and [createSubscriptionItem](/en/reference/#createSubscriptionItem).
+
+## Calculate the price of a period
+
+This lets you show the buyer the amount before you create a subscription. The call saves nothing.
+
+<Example id="subscription-price" />
+
+The response has the sum and the price of each item. `startDate` is where billing starts and `billingDate` is the end of the period.
+
+## End an item
+
+This code ends a running item in 30 days.
+
+<Example id="subscription-end" />
+
+An ended item is no longer billed. You can end several items at once with `subscriptions.items.end`. Give an `externalId` or a `subscriptionId`. Without a date it ends them immediately.
+
+Lists show only items that have not ended yet.
+
+## When the call was interrupted
+
+The client does not repeat creating a subscription or an item, because a repeat would bill twice.
+
+- Save the subscription id right after the response. The API has no list of subscriptions, so after an interrupted call check in the panel whether it was created.
+- You can check an item with `subscriptions.items.list` and your `externalId`.
+
+## Refusals
+
+| Code | What it means |
+|---|---|
+| `SUBSCRIPTION_NOT_FOUND` | there is no such subscription |
+| `SUBSCRIPTION_ITEM_NOT_FOUND` | there is no such item |
+| `PRODUCT_NOT_FOUND` | there is no such product |
+| `PAYMENT_IN_ADVANCE_UNSUPPORTED` | billing in advance is not supported |
+| `VALIDATION_ERROR` | a field has a wrong value, for example a date has no time zone |

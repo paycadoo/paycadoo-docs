@@ -1,0 +1,144 @@
+---
+title: First payment
+description: Create an order, redirect the buyer to the payment page and check the result. Or start a payment with a chosen method.
+---
+
+import Example from "~/components/Example.astro";
+
+Here you accept a payment from start to finish: from the order to checking that the money has arrived.
+
+1. You create an order and save its id.
+2. You redirect the buyer to `paywallUrl`.
+3. The buyer pays and comes back to `returnUrl`.
+4. Paycadoo sends a notification to `webhookUrl`.
+5. You read the order from the API and only then hand over the goods.
+
+## Create an order
+
+<Example id="first-payment" />
+
+- `merchantId` is the order number in your shop. A second order with the same number is refused with `ORDER_ALREADY_EXISTS`, so a repeated request does not create a duplicate. The number stays taken after the order is closed too. See [A new order after a closed one](#a-new-order-after-a-closed-one).
+- `price` is the amount to pay in grosze. `12900` is 129.00 PLN.
+- `customer.id` is a permanent identifier of the buyer in your shop.
+- `returnUrl` is the address the buyer comes back to after the payment.
+- `webhookUrl` is the address on your server that receives [notifications](/en/webhooks/).
+
+You can leave out `returnUrl` and `webhookUrl` if you have set the default addresses in the panel. Without either you get `ORDER_RETURN_URL_MISSING` or `ORDER_WEBHOOK_URL_MISSING`. In both addresses you can use the placeholders `{{orderId}}` and `{{merchantId}}`. Paycadoo puts the order numbers in their place.
+
+All fields: [createOrder](/en/reference/#createOrder).
+
+## Redirect the buyer
+
+Send the buyer to `paywallUrl`. On that page the buyer chooses a method and pays. If a rejected attempt has not closed the order, the buyer can try again.
+
+You can get the address again with `orders.paywallUrl`. For an order that no longer accepts payments you get `ORDER_INVALID_STATUS`.
+
+## Check the result
+
+The buyer coming back to `returnUrl` does not prove the payment. The buyer can open this address on their own or close the browser right after paying. The status of the order in the API tells you the result.
+
+<Example id="check-order" />
+
+Read the order after every [notification](/en/webhooks/). You can also do it on the return page to show the buyer the current status.
+
+### Order statuses
+
+| Status | What it means | What you do |
+|---|---|---|
+| `CREATED` | nobody has tried to pay yet | wait |
+| `PENDING` | a payment is in progress or the previous attempt failed | wait |
+| `PAID` | the order is paid | hand over the goods |
+| `SUSPICIOUS` | the amount has arrived, but the order waits to be reviewed | do not hand over the goods |
+| `REJECTED` | the time ran out after the buyer had started to pay | check `payments` before you [create a new one](#a-new-order-after-a-closed-one) |
+| `EXPIRED` | the time ran out and nobody tried to pay, or the buyer cancelled the order | check `payments` before you [create a new one](#a-new-order-after-a-closed-one) |
+| `REFUNDED` | the whole amount has been refunded | close the case |
+
+You set the time to pay and the number of attempts in the panel, in the project settings. A project administrator can also change the status of an order by hand.
+
+### A new order after a closed one
+
+An order with the status `REJECTED` or `EXPIRED` may have a payment whose result is not known yet. If that payment succeeds, the order changes to `PAID` even though it was closed. A new order created too early therefore lets the buyer pay twice.
+
+1. Read the closed order and check its `payments`.
+2. If any payment is `PENDING`, wait for its result. If any payment is `PAID`, do not create a new order.
+3. Otherwise create a new order with a new `merchantId`. The old number would give `ORDER_ALREADY_EXISTS`.
+
+Build the new `merchantId` from the order number in your shop and the id of the closed order:
+
+```text
+shop-1001/7b0f1a52-3c4d-4e5f-8a9b-0c1d2e3f4a5b
+```
+
+A repeated request then sends the same number and does not create a duplicate either. `orders.listForInvoice` with the number `shop-1001` returns the first order and all the later ones. It recognizes them only when the number and the slash are followed by nothing but an id in the UUID format.
+
+Keep handling notifications about the closed order. If both orders end up paid anyway, [refund](/en/refunds/) the overpayment.
+
+### Payment statuses
+
+One order can have several payments, because each attempt is a separate payment. You find them in the `payments` field of the order.
+
+| Status | What it means |
+|---|---|
+| `PENDING` | the result is not known yet |
+| `PAID` | the payment succeeded |
+| `REJECTED` | the payment failed |
+| `REFUNDED` | the payment has been refunded in full |
+
+## Payment with a chosen method
+
+If the buyer chooses the method in your shop, create the order in the same way and then start the payment.
+
+<Example id="direct-payment" />
+
+`ip`, `userAgentHeader` and `acceptHeader` describe the buyer's browser, not your server. Copy them from the request you get from the buyer.
+
+### What to do with the response
+
+| Response | What it means | What you do |
+|---|---|---|
+| `redirectUrl` has an address | the buyer finishes the payment on another page | redirect the buyer |
+| `redirectUrl` is `null`, status `PENDING` | there is nowhere to redirect, for example the buyer confirms BLIK in the banking app | wait for the notification |
+| status `REJECTED` | the provider rejected the payment, the reason is in `rejectReason` | show the reason and let the buyer try again |
+
+Such a rejection comes as a normal response, not as an error. Always check the status.
+
+### Methods and their data
+
+You give the name of the method in `paymentMethodId` and its data in `paymentMethodData`.
+
+| Method | Required data |
+|---|---|
+| `pay_by_link_blik` | none |
+| `blik` | `blikCode` or `paymentTokenId` |
+| `card` | `cardOneTimeToken` or `paymentTokenId` |
+| `voucher` | `voucherCode` |
+
+The API does not accept card numbers. If you do not have a card token, send the buyer to the payment page. The other fields are described in [startPayment](/en/reference/#startPayment).
+
+### Idempotency key
+
+Generate one key for one attempt to pay and save it before you send the request. A repeated request with the same key does not create a second payment. A new attempt by the buyer needs a new key.
+
+With a key the client repeats the request itself after a broken connection. Without a key it sends the request exactly once.
+
+The provider may take over a minute to answer, so the client waits up to 90 seconds. Set at least the same limit on your server, for example in `max_execution_time` and in the proxy server.
+
+### When the call ends with an error
+
+After a time limit, a network error, a `5xx` error and every `409` the payment may already exist. Read the order before you do anything else.
+
+<Example id="payment-errors" />
+
+- `PAYMENT_IN_PROGRESS` means that another attempt waits for the provider. Do not start another one.
+- `ORDER_INVALID_STATUS` may mean that the order is already paid. A repeat with the same key also gets this code when the first attempt succeeded.
+- `TOO_MANY_PAYMENTS` means that the order has used up its limit of attempts.
+
+[Errors and retries](/en/errors/) describes the whole picture.
+
+## Payment outside Paycadoo
+
+If the money arrived another way, for example by a transfer to your bank account, record the payment with the order.
+
+<Example id="manual-payment" />
+
+Without the `amount` field the payment covers the whole remaining amount. You can also record it for an order that has expired or has been rejected. A paid order gives `ORDER_INVALID_STATUS`. Before you repeat an interrupted call, check the `payments` of the order, because each successful call records a new payment.

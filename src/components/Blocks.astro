@@ -1,0 +1,27 @@
+---
+import { inlineHtml, type Block } from "~/reference/model";
+
+/** Paragraphs and lists of the specification. */
+type Props = { blocks: Block[] };
+
+const runs: { kind: Block["kind"]; blocks: Block[] }[] = [];
+for (const block of Astro.props.blocks) {
+  const last = runs.at(-1);
+  if (last?.kind === "item" && block.kind === "item") last.blocks.push(block);
+  else runs.push({ kind: block.kind, blocks: [block] });
+}
+---
+
+{
+  runs.map(({ kind, blocks }) =>
+    kind === "item" ? (
+      <ul class="spec-list">
+        {blocks.map((block) => (
+          <li lang={block.lang} set:html={inlineHtml(block.text)} />
+        ))}
+      </ul>
+    ) : (
+      <p class="spec-text" lang={blocks[0].lang} set:html={inlineHtml(blocks[0].text)} />
+    ),
+  )
+}

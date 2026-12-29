@@ -1,0 +1,93 @@
+---
+title: Notifications
+description: Receive notifications about order changes, check the signature and handle repeats safely.
+---
+
+import Example from "~/components/Example.astro";
+
+This code receives a notification, checks the signature, reads the order from the API and saves it in a database.
+
+<Example id="webhook" />
+
+The example uses SQLite so that it runs without a database server. In JavaScript it needs Node.js 22.13 or newer and the `express` package, in PHP the `pdo_sqlite` extension. In your shop use your own database.
+
+Paycadoo sends a notification when the status of an order or a refund changes. The first one comes right after the order is created, with the status `CREATED`. You also get a notification after each payment attempt starts and after its result, even when the status of the order has not changed. This happens, for example, after a rejected attempt.
+
+## Set the address
+
+You have two places:
+
+- the `webhookUrl` field when you create an order or a subscription,
+- “Default webhook URL” in the panel, for orders without their own address.
+
+The address must be reachable from the internet. Paycadoo sends a `POST` request with a JSON body to it.
+
+## Handle a notification
+
+Keep this order:
+
+1. Check the signature. If it does not match, log it, respond with `200` and do nothing more.
+2. Read the order with `orders.get`.
+3. In one database transaction save the status and the amounts, add the key and do what must happen only once.
+4. Respond with `200` only after the transaction is committed. On any error respond with `500`.
+
+If you respond with a code other than `2xx` or not at all, Paycadoo sends the notification again. That is why a failed read or write must give `500`, also when the database is unavailable or the key is missing in your configuration. A `200` before the write can lose a paid order.
+
+A notification with a wrong signature gets `200`, because sending it again would not repair anything. Paycadoo does not send it a second time, so check your log. A wrong key in your configuration refuses all notifications.
+
+Respond quickly. Only schedule longer work, such as sending an email, in the transaction and do it after the response.
+
+## Be ready for repeats
+
+One event is one notification, but the same notification may reach you more than once. This happens, for example, when your response is lost on the way.
+
+- **Always copy the status and the amounts.** After a partial refund the status is still `PAID` and only `refundedAmount` changes. If you skipped such a notification, you would not see the refund.
+- **Do one-time work only for a new key.** The key is the id and the status of the order. Handing over the goods twice costs money.
+- **Build the key from the order you have read, not from the notification.** A late notification may have an older status than the order in the API.
+- **Save the key in the same transaction as the rest.** If you save it earlier and something fails later, the repeated notification looks as if it was already handled.
+
+Two notifications about the same order may arrive at the same time. The example reads the order before the transaction, so the slower one may overwrite a newer status with an older one. If your server handles several requests at once, take a lock on the order id before `orders.get` and release it after the transaction is committed.
+
+## Notification body
+
+```json
+{
+  "type": "order",
+  "order": {
+    "id": "7b0f1a52-3c4d-4e5f-8a9b-0c1d2e3f4a5b",
+    "merchantId": "shop-1001",
+    "status": "PAID",
+    "price": 12900,
+    "currency": "PLN",
+    "paidAmount": 12900,
+    "remainingAmount": 0,
+    "refundedAmount": 0,
+    "payments": []
+  },
+  "signature": "..."
+}
+```
+
+This is a shortened version. The `order` object also has, among others, the buyer's data, `metadata` and the list of payments with refunds. It does not have the order items.
+
+The signature covers only five fields. It does not protect the paid amounts and the list of payments, so take them from the API, not from the notification.
+
+## Signature
+
+The client checks the signature for you. If you use another language, do it like this:
+
+1. Join five values from the notification with the `|` character, in the order given below.
+2. Calculate HMAC-SHA256 of this text. The key is the “Private key for IPN” from the [panel](/en/getting-started/).
+3. Write the result in hexadecimal and compare it with the `signature` field using a constant-time function.
+
+```text
+type|order.id|order.status|order.price|order.currency
+```
+
+For the example above the signed text looks like this:
+
+```text
+order|7b0f1a52-3c4d-4e5f-8a9b-0c1d2e3f4a5b|PAID|12900|PLN
+```
+
+If the signature never matches, check that you use the key for notifications and not the API key.

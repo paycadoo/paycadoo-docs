@@ -1,0 +1,110 @@
+---
+title: Błędy i ponawianie
+description: Rozróżnij odmowę od nieznanego wyniku, sprawdź, co klient powtarza sam, i dokończ przerwany zapis bez podwójnego pobrania.
+---
+
+import Example from "~/components/Example.astro";
+
+Ten kod rozdziela błędy na dwie grupy: odmowę, po której nic nie powstało, i nieznany wynik, po którym trzeba sprawdzić stan.
+
+<Example id="errors" />
+
+Zawsze sprawdzaj kod błędu, a nie treść komunikatu. Kod jest stały, a komunikat może się zmienić.
+
+## Klasy błędów
+
+| JavaScript | PHP | Kiedy |
+|---|---|---|
+| `PaycadooHttpError` | `HttpException` | API odpowiedziało błędem |
+| `PaycadooNetworkError` | `NetworkException` | połączenie się nie udało albo zostało zerwane |
+| `PaycadooTimeoutError` | `TimeoutException` | minął limit czasu |
+| `PaycadooConfigError` | `ConfigException` | klient dostał złe ustawienia i niczego nie wysłał |
+| `PaycadooError` | `PaycadooException` | klasa bazowa wszystkich powyższych |
+
+Klasy PHP są w przestrzeni nazw `Paycadoo\Exception`.
+
+| Co odczytasz | JavaScript | PHP |
+|---|---|---|
+| kod HTTP | `error.status` | `getStatus()` |
+| kod błędu | `error.code` | `getErrorCode()` |
+| szczegóły, na przykład złe pola | `error.details` | `getDetails()` |
+| płatność, której dotyczy błąd | `error.paymentId` | `getPaymentId()` |
+| id żądania | `error.requestId` | `getRequestId()` |
+| liczba prób | `error.attempts` | `getAttempts()` |
+
+Zapisuj id żądania w logu. Podaj je, gdy piszesz do nas o problemie.
+
+## Najczęstsze kody
+
+| HTTP | Kod | Co zrobić |
+|---|---|---|
+| `400` | `VALIDATION_ERROR` | popraw pola wymienione w szczegółach |
+| `401` | `UNAUTHORIZED` | dodaj klucz API do żądania |
+| `401` | `INVALID_API_KEY` | sprawdź [klucz API](/pl/getting-started/) |
+| `404` | `ORDER_NOT_FOUND` i podobne | sprawdź id, rekordu nie ma w tym projekcie |
+| `404` | `NOT_FOUND` | sprawdź adres API, nie ma takiej ścieżki |
+| `409` | `ORDER_ALREADY_EXISTS` | odczytaj istniejące zamówienie i sprawdź jego stan, bo może być już [zamknięte](/pl/first-payment/#nowe-zamówienie-po-zamkniętym) |
+| `409` | `ORDER_INVALID_STATUS` | odczytaj zamówienie, jego stan nie pozwala na tę operację |
+| `409` | `PAYMENT_IN_PROGRESS` | poczekaj na wynik trwającej płatności |
+| `422` | `RESULT_TOO_LARGE` | zawęź filtr listy |
+| `429` | `TOO_MANY_REQUESTS` | wyślij żądanie ponownie po czasie z nagłówka `Retry-After` |
+
+Kody zwrotów, subskrypcji i bonów są na ich stronach. Pełną listę kodów płatności ma [startPayment](/pl/reference/#startPayment).
+
+Metody, które odczytują jeden rekord, na przykład `orders.get`, zwracają `null`, gdy tego rekordu nie ma. Goły `NOT_FOUND` zawsze jest błędem.
+
+## Co klient powtarza sam
+
+Klient powtarza odczyty i liczenie ceny subskrypcji. Robi to po zerwanym połączeniu, po limicie czasu jednej próby i po kodach `408`, `425`, `429`, `500`, `502`, `503` i `504`. Domyślnie robi do trzech prób, a między nimi czeka losowy czas. Gdy odpowiedź ma nagłówek `Retry-After`, czeka tyle, ile podaje nagłówek.
+
+Zapisów nie powtarza, bo po zerwanym połączeniu nie wiadomo, czy API je wykonało. Powtórka mogłaby zwrócić pieniądze dwa razy albo założyć drugą subskrypcję.
+
+Jest jeden wyjątek: `payments.create` z kluczem idempotencji. API rozpoznaje wtedy powtórkę i nie zakłada drugiej płatności.
+
+## Limity czasu
+
+| Wywołanie | Jedna próba | Całość z powtórkami |
+|---|---|---|
+| `payments.create` | 90 sekund | 90 sekund |
+| pozostałe | 10 sekund | 30 sekund |
+
+Zmienisz je opcjami `timeoutMs` i `totalTimeoutMs`. W ustawieniach klienta działają na wszystkie wywołania poza `payments.create`. Dla niego podaj je przy samym wywołaniu.
+
+## Po przerwanym zapisie
+
+Limit czasu, zerwane połączenie i błąd `5xx` znaczą „nie wiadomo”, a nie „nie udało się”. Najpierw sprawdź, co powstało.
+
+| Wywołanie | Jak sprawdzić | Czy można powtórzyć |
+|---|---|---|
+| `orders.create` | `orders.createIdempotent` z tym samym `merchantId` | tak, drugie zamówienie nie powstanie |
+| `payments.create` | `orders.get`, stan i `payments` | tak, z tym samym kluczem idempotencji |
+| `payments.createManual` | `orders.get`, pole `payments` | dopiero gdy wpłaty nie ma |
+| `payments.refund` | `payments.get`, pole `refundedAmount`, i panel | dopiero gdy zwrotu nie ma |
+| `subscriptions.create` | panel | dopiero gdy subskrypcji nie ma |
+| `subscriptions.items.insert` | `subscriptions.items.list` | dopiero gdy pozycji nie ma |
+| `subscriptions.items.setEndsAt` | nie trzeba | tak, z tą samą datą |
+| `vouchers.generateOne` | panel | dopiero gdy bonu nie ma |
+
+### Zamówienie
+
+Metoda `orders.createIdempotent` zakłada zamówienie albo odzyskuje to, które już istnieje pod tym samym `merchantId`. Szuka go po każdym błędzie, także po przerwanym połączeniu.
+
+<Example id="safe-create" />
+
+Gdy nie znajdzie zamówienia, zgłosi pierwotny błąd. Jeśli to limit czasu, błąd sieci albo `5xx`, wywołaj ją ponownie z tym samym `merchantId`.
+
+Odzyskane zamówienie może być już opłacone albo zamknięte. `paywallUrl` ma wtedy wartość `null`, więc nie wysyłaj kupującego do zapłaty, tylko sprawdź stan zamówienia:
+
+- `PAID`: gotowe, kupujący już zapłacił.
+- `REJECTED` albo `EXPIRED`: sprawdź `payments`, zanim założysz [nowe zamówienie](/pl/first-payment/#nowe-zamówienie-po-zamkniętym). Potrzebuje nowego `merchantId`.
+- Pozostałe stany opisuje [Pierwsza płatność](/pl/first-payment/#stany-zamówienia).
+
+### Płatność
+
+Odczytaj zamówienie po limicie czasu, błędzie sieci, błędzie `5xx` i po każdym `409`. Dotyczy to także `ORDER_INVALID_STATUS`: powtórka z tym samym kluczem dostaje ten kod, gdy zamówienie zostało w międzyczasie opłacone. Zrób to samo po każdej odmowie, gdy klient wysłał żądanie więcej niż raz.
+
+- Zamówienie jest `PAID`: gotowe, nie rozpoczynaj kolejnej płatności.
+- Jest płatność `PENDING`: poczekaj na powiadomienie. Kupujący może jeszcze za nią zapłacić.
+- Nie ma otwartej płatności: powtórz z tym samym kluczem albo rozpocznij nową próbę z nowym kluczem, gdy poprzednia ma stan `REJECTED`.
+
+Gotowy kod jest w [Pierwszej płatności](/pl/first-payment/#gdy-wywołanie-kończy-się-błędem). Nowa płatność bez tego sprawdzenia może pobrać pieniądze dwa razy.

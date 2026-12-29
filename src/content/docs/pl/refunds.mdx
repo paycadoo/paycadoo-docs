@@ -1,0 +1,46 @@
+---
+title: Zwroty
+description: Zwróć kupującemu całą wpłatę albo jej część i sprawdź, czy zwrot się udał.
+---
+
+import Example from "~/components/Example.astro";
+
+Ten kod znajduje opłaconą płatność zamówienia i zwraca z niej 50,00 zł.
+
+<Example id="refund" />
+
+Zwrot dotyczy płatności, a nie zamówienia. Gdy zamówienie ma kilka opłaconych płatności, zleć zwrot dla każdej osobno.
+
+- `amount` jest wymagane, w walucie płatności i w groszach. Żeby zwrócić całość, podaj `amount` płatności pomniejszone o jej `refundedAmount`.
+- `reason` to powód zwrotu. Możesz go pominąć.
+
+Wszystkie pola: [refundPayment](/pl/reference/#refundPayment).
+
+## Sprawdź wynik
+
+| Stan zwrotu | Co znaczy |
+|---|---|
+| `ACCEPTED` | zwrot przyjęty |
+| `PENDING` | operator jeszcze go nie potwierdził |
+| `REJECTED` | operator odrzucił zwrot, pieniądze zostają u Ciebie |
+
+Metoda zwraca `ACCEPTED` albo `PENDING`. O późniejszej zmianie dowiesz się z [powiadomienia](/pl/webhooks/). Przyjęte zwroty sumuje pole `refundedAmount` płatności i zamówienia.
+
+Po częściowym zwrocie zamówienie zostaje w stanie `PAID`. Gdy zwrócisz całość, przechodzi w `REFUNDED`.
+
+Zwrot wpłaty zapisanej ręcznie od razu ma stan `ACCEPTED`. Paycadoo tylko go zapisuje, a pieniądze oddajesz sam.
+
+## Odmowy
+
+| Kod | Co znaczy | Co zrobić |
+|---|---|---|
+| `REFUND_AMOUNT_EXCEEDED` | kwota jest większa niż to, co zostało do zwrotu | odczytaj płatność i popraw kwotę |
+| `REFUND_IN_PROGRESS` | inny zwrot tej płatności czeka na wynik | poczekaj na jego wynik |
+| `PAYMENT_NOT_REFUNDABLE` | płatność nie jest opłacona albo jest już zwrócona w całości | sprawdź stan płatności |
+| `REFUND_PROVIDER_ERROR` | operator odmówił zwrotu | odczytaj płatność, zanim spróbujesz ponownie |
+
+## Gdy wywołanie zostało przerwane
+
+Klient nie powtarza zwrotu sam, bo każde wywołanie może oddać pieniądze jeszcze raz. Po limicie czasu albo zerwanym połączeniu odczytaj płatność metodą `payments.get` i porównaj `refundedAmount`.
+
+To pole nie obejmuje zwrotów w stanie `PENDING`. Gdy kwota się nie zmieniła, zwrot może nadal czekać. Poczekaj na powiadomienie albo sprawdź płatność w panelu, zanim zlecisz zwrot drugi raz.

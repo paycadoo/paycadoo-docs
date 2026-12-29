@@ -1,0 +1,37 @@
+---
+title: Wprowadzenie
+description: Przyjmuj płatności w sklepie przez API Paycadoo. Dwie drogi integracji i miejsce, od którego zacząć.
+---
+
+import Example from "~/components/Example.astro";
+
+Ten kod zakłada zamówienie i zwraca adres strony, na której kupujący zapłaci.
+
+<Example id="first-payment" />
+
+Paycadoo przyjmuje płatności w Twoim imieniu. Twój serwer zakłada zamówienie przez API, kupujący płaci, a Paycadoo powiadamia Twój serwer o wyniku. Z API korzystasz przez klienta dla JavaScriptu (Node.js) albo PHP.
+
+## Dwie drogi
+
+- **Gotowa strona płatności.** Przekierowujesz kupującego na adres z odpowiedzi (`paywallUrl`). Metodę płatności wybiera na stronie Paycadoo. Zacznij od tej drogi, bo wymaga najmniej kodu.
+- **Własny wybór metody.** Kupujący wybiera metodę w Twoim sklepie, a Ty rozpoczynasz płatność przez API. Sam obsługujesz odrzucenia, oczekiwanie i ponowienia.
+
+Obie drogi opisuje [Pierwsza płatność](/pl/first-payment/). Zamówienie, powiadomienia i zwroty działają w nich tak samo.
+
+## Od czego zacząć
+
+1. [Zainstaluj klienta i weź klucz API](/pl/getting-started/).
+2. [Przyjmij pierwszą płatność](/pl/first-payment/).
+3. [Odbieraj powiadomienia](/pl/webhooks/).
+4. [Obsłuż błędy i przerwane połączenia](/pl/errors/).
+
+Potem dodaj to, czego potrzebujesz: [zwroty](/pl/refunds/), [subskrypcje](/pl/subscriptions/) albo [bony](/pl/vouchers/). Wszystkie pola i odpowiedzi są na [liście operacji API](/pl/reference/).
+
+Masz już integrację ze starszym API? Zobacz [Przejście ze starego API](/pl/migration/).
+
+## Zasady wspólne dla całego API
+
+- Kwoty są liczbami całkowitymi w najmniejszej jednostce waluty. `12900` to 129,00 zł.
+- Daty mają strefę czasową, na przykład `2027-01-15T12:00:00Z`.
+- Nieznane pole w żądaniu daje błąd `VALIDATION_ERROR`, więc literówka nie przejdzie po cichu.
+- Klucz API widzi tylko dane swojego projektu.
