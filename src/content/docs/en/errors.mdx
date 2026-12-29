@@ -105,6 +105,6 @@ Read the order after a time limit, a network error, a `5xx` error and after ever
 
 - The order is `PAID`: done, do not start another payment.
 - There is a `PENDING` payment: wait for the notification. The buyer may still pay it.
-- There is no open payment: repeat with the same key, or start a new attempt with a new key when the previous one is `REJECTED`.
+- There is no open payment: repeat with the same key, or start a new attempt with a new key when the previous one is `REJECTED` or paid only a part of the order.
 
 Ready code is in [First payment](/en/first-payment/#when-the-call-ends-with-an-error). A new payment without this check can charge the buyer twice.

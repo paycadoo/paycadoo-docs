@@ -49,7 +49,7 @@ Read the order after every [notification](/en/webhooks/). You can also do it on 
 | `PENDING` | a payment is in progress or the previous attempt failed | wait |
 | `PAID` | the order is paid | hand over the goods |
 | `SUSPICIOUS` | the amount has arrived, but the order waits to be reviewed | do not hand over the goods |
-| `REJECTED` | the time ran out after the buyer had started to pay | check `payments` before you [create a new one](#a-new-order-after-a-closed-one) |
+| `REJECTED` | the time ran out after the buyer had started to pay, or the attempts ran out | check `payments` before you [create a new one](#a-new-order-after-a-closed-one) |
 | `EXPIRED` | the time ran out and nobody tried to pay, or the buyer cancelled the order | check `payments` before you [create a new one](#a-new-order-after-a-closed-one) |
 | `REFUNDED` | the whole amount has been refunded | close the case |
 
@@ -117,7 +117,17 @@ The API does not accept card numbers. If you do not have a card token, send the 
 
 ### Idempotency key
 
-Generate one key for one attempt to pay and save it before you send the request. A repeated request with the same key does not create a second payment. A new attempt by the buyer needs a new key.
+Generate one key for one attempt to pay and save it before you send the request. A repeated request with the same key does not create a second payment.
+
+:::caution[One attempt at a time]
+Two attempts with different keys in one order are two separate payments, and the buyer can pay both. The API does not always stop this.
+
+- Always repeat the same request with the same key.
+- Do not start a new attempt while the previous one is `PENDING`. Wait for its result.
+- Use a new key only when the previous attempt is `REJECTED` or paid only a part of the order, for example with a [voucher](/en/vouchers/).
+
+If both are paid anyway, [refund](/en/refunds/) the overpayment. When the refunds reach the price of the order, it changes to `REFUNDED` even though you keep one payment. Do not treat it as cancelled then.
+:::
 
 With a key the client repeats the request itself after a broken connection. Without a key it sends the request exactly once.
 

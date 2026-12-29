@@ -49,7 +49,7 @@ Odczytaj zamówienie po każdym [powiadomieniu](/pl/webhooks/). Możesz to zrobi
 | `PENDING` | trwa płatność albo poprzednia próba się nie udała | czekasz |
 | `PAID` | zamówienie jest opłacone | wydajesz towar |
 | `SUSPICIOUS` | kwota wpłynęła, ale zamówienie czeka na sprawdzenie | nie wydajesz towaru |
-| `REJECTED` | minął czas, a kupujący zaczął już płacić | sprawdzasz `payments`, zanim [założysz nowe](#nowe-zamówienie-po-zamkniętym) |
+| `REJECTED` | minął czas, a kupujący zaczął już płacić, albo skończyły się próby | sprawdzasz `payments`, zanim [założysz nowe](#nowe-zamówienie-po-zamkniętym) |
 | `EXPIRED` | minął czas i nikt nie próbował zapłacić albo kupujący anulował zamówienie | sprawdzasz `payments`, zanim [założysz nowe](#nowe-zamówienie-po-zamkniętym) |
 | `REFUNDED` | zwrócono całą kwotę | zamykasz sprawę |
 
@@ -117,7 +117,17 @@ API nie przyjmuje numerów kart. Jeśli nie masz tokenu karty, wyślij kupujące
 
 ### Klucz idempotencji
 
-Wygeneruj jeden klucz na jedną próbę zapłaty i zapisz go przed wysłaniem żądania. Powtórzone żądanie z tym samym kluczem nie zakłada drugiej płatności. Nowa próba kupującego potrzebuje nowego klucza.
+Wygeneruj jeden klucz na jedną próbę zapłaty i zapisz go przed wysłaniem żądania. Powtórzone żądanie z tym samym kluczem nie zakłada drugiej płatności.
+
+:::caution[Jedna próba naraz]
+Dwie próby z różnymi kluczami w jednym zamówieniu to dwie osobne płatności i kupujący może opłacić obie. API nie zawsze to zatrzyma.
+
+- To samo żądanie ponawiaj zawsze z tym samym kluczem.
+- Nie rozpoczynaj nowej próby, gdy poprzednia ma stan `PENDING`. Poczekaj na jej wynik.
+- Nowego klucza użyj dopiero wtedy, gdy poprzednia próba ma stan `REJECTED` albo opłaciła tylko część zamówienia, na przykład [bonem](/pl/vouchers/).
+
+Jeśli mimo to obie zostaną opłacone, [zwróć](/pl/refunds/) nadpłatę. Gdy zwroty osiągną cenę zamówienia, przejdzie ono w `REFUNDED`, choć jedna wpłata zostaje u Ciebie. Nie traktuj go wtedy jako anulowanego.
+:::
 
 Z kluczem klient sam powtarza żądanie po zerwanym połączeniu. Bez klucza wysyła je dokładnie raz.
 
