@@ -51,7 +51,7 @@ const addresses = groups.flatMap(({ id, operations }) => [
   const followAddress = () => {
     const name = location.hash.slice(1);
     // An address without the base path comes from a link copied from an earlier version.
-    const address = addresses.get(name) ?? (names.has(`api/${name}`) ? `api/${name}` : undefined);
+    const address = addresses.get(name) ?? (name.startsWith("tag/") ? `api/${name}` : undefined);
     if (address) history.replaceState(history.state, "", `#${address}`);
     markOperation();
   };

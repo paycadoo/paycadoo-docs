@@ -22,6 +22,8 @@ test("the switch of languages is ours: the page chooses the client in Scalar", (
 test("Scalar uses the same start of addresses as the menu", () => {
   const page = read("src/components/ApiReference.astro");
   assert.ok(page.includes('pathRouting: { basePath: "#api" }'));
+  // Links copied earlier, also those to a field: #tag/group-orders/createOrder.body.amount.
+  assert.ok(page.includes('name.startsWith("tag/") ? `api/${name}`'));
   assert.match(page, /\[operation\.id, `api\/tag\//);
 });
 
