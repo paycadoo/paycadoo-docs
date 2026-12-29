@@ -42,6 +42,10 @@ The first command replaces `openapi/paycadoo-v2.yaml` with the document served b
 appear on the page by themselves. The tests then name what to add: Polish texts in
 `src/reference/translations.pl.json` and client methods in `src/reference/client-methods.ts`.
 
+The interactive reference (`/pl/api/`, `/en/api/`) is [Scalar](https://github.com/scalar/scalar) over the
+same document. It only shows the API: sending requests is off and the CSP in `public/_headers` blocks it.
+Scalar has no Polish, its labels are in `src/reference/scalar-texts.pl.ts`; check them after an update.
+
 ## Publish
 
 The site is a Cloudflare Worker with static files and no code (`wrangler.jsonc`). Set
