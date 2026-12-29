@@ -1,0 +1,67 @@
+---
+title: Subskrypcje
+description: Naliczaj cykliczne opłaty. Załóż subskrypcję, dodaj pozycje, policz cenę okresu i zakończ pozycję.
+---
+
+import Example from "~/components/Example.astro";
+
+Ten kod zakłada miesięczną subskrypcję i dodaje do niej jedną pozycję.
+
+<Example id="subscription" />
+
+Paycadoo nie obciąża kupującego automatycznie. Na koniec każdego okresu zakłada zamówienie na kwotę pozycji, a kupujący je opłaca.
+
+## Jak działa rozliczenie
+
+1. W dniu rozliczenia Paycadoo zakłada zamówienie za okres, który się kończy.
+2. Wysyła [powiadomienie](/pl/webhooks/) na `webhookUrl` subskrypcji.
+3. Pobierasz adres płatności metodą `orders.paywallUrl` i przekazujesz go kupującemu.
+4. Dalej wszystko działa jak przy [zwykłym zamówieniu](/pl/first-payment/).
+
+Pozycja, która działała tylko przez część okresu, jest liczona proporcjonalnie. Czas, w którym pozycja jest wstrzymana, nie jest naliczany. Gdy kwota okresu wynosi zero, zamówienie nie powstaje.
+
+## Załóż subskrypcję
+
+Pozycja wskazuje produkt. Produkty dodajesz w panelu, w dziale „Subskrypcje i produkty”.
+
+- `interval` to `MINUTELY`, `WEEKLY`, `MONTHLY` albo `CUSTOM`. Dla `CUSTOM` podaj też `customInterval`, na przykład `{ "months": 3 }`.
+- `firstBillingDate` to dzień pierwszego rozliczenia. Podaj datę w przyszłości, ze strefą czasową.
+- `paymentInAdvance` ustaw na `false`. Rozliczenie z góry daje błąd `PAYMENT_IN_ADVANCE_UNSUPPORTED`.
+- `externalId` pozycji to Twój identyfikator tego, za co naliczasz opłatę, na przykład numer urządzenia.
+
+Wszystkie pola: [createSubscription](/pl/reference/#createSubscription) i [createSubscriptionItem](/pl/reference/#createSubscriptionItem).
+
+## Policz cenę okresu
+
+Tak pokażesz kupującemu kwotę, zanim założysz subskrypcję. To wywołanie niczego nie zapisuje.
+
+<Example id="subscription-price" />
+
+Odpowiedź ma sumę i cenę każdej pozycji. `startDate` to początek naliczania, a `billingDate` koniec okresu.
+
+## Zakończ pozycję
+
+Ten kod kończy działającą pozycję za 30 dni.
+
+<Example id="subscription-end" />
+
+Zakończona pozycja przestaje być naliczana. Kilka pozycji naraz zakończysz metodą `subscriptions.items.end`. Podaj `externalId` albo `subscriptionId`. Bez daty kończy je od razu.
+
+Listy pokazują tylko pozycje, które się jeszcze nie skończyły.
+
+## Gdy wywołanie zostało przerwane
+
+Klient nie powtarza zakładania subskrypcji ani pozycji, bo powtórka dałaby drugą opłatę.
+
+- Zapisz id subskrypcji zaraz po odpowiedzi. API nie ma listy subskrypcji, więc po przerwanym wywołaniu sprawdź w panelu, czy powstała.
+- Pozycję sprawdzisz metodą `subscriptions.items.list` z Twoim `externalId`.
+
+## Odmowy
+
+| Kod | Co znaczy |
+|---|---|
+| `SUBSCRIPTION_NOT_FOUND` | nie ma takiej subskrypcji |
+| `SUBSCRIPTION_ITEM_NOT_FOUND` | nie ma takiej pozycji |
+| `PRODUCT_NOT_FOUND` | nie ma takiego produktu |
+| `PAYMENT_IN_ADVANCE_UNSUPPORTED` | rozliczenie z góry nie jest obsługiwane |
+| `VALIDATION_ERROR` | pole ma złą wartość, na przykład data nie ma strefy czasowej |

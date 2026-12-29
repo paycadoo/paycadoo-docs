@@ -1,0 +1,58 @@
+---
+title: Installation and API key
+description: Install the Paycadoo client for Node.js or PHP, get your API key from the panel and check that it works.
+---
+
+import Example from "~/components/Example.astro";
+import Install from "~/components/Install.astro";
+
+Here you install the client, get your key from the panel and check that it works.
+
+## Install the client
+
+<Install />
+
+| Language | Requirements |
+|---|---|
+| JavaScript | Node.js 20.19 or newer |
+| PHP | PHP 7.4 or newer with the `curl` and `json` extensions |
+
+The code of the clients is on GitHub: [paycadoo-js](https://github.com/paycadoo/paycadoo-js) and [paycadoo-php](https://github.com/paycadoo/paycadoo-php).
+
+## Get your keys from the panel
+
+1. Log in at [paycadoo.com](https://paycadoo.com).
+2. Open “Project Settings”, tab “Current project”.
+3. The “API Integration” card holds two keys. The project administrator can see them.
+
+| Field in the panel | What it is for | Variable in the examples |
+|---|---|---|
+| API Key | authenticates your requests | `PAYCADOO_API_KEY` |
+| Private key for IPN | checks the signature of [notifications](/en/webhooks/) | `PAYCADOO_WEBHOOK_SECRET` |
+
+Save both keys in environment variables on your server:
+
+```bash
+export PAYCADOO_API_KEY="..."
+export PAYCADOO_WEBHOOK_SECRET="..."
+```
+
+## Protect the key
+
+- Use the key only on your server. Do not put it in the code of a web page, a mobile app or a repository.
+- Whoever has the key can create orders and request refunds in your project.
+- If the key leaks, generate a new one in the panel. The old one stops working then, so replace it on your server right away.
+
+There is no public test key. The key from the panel works on real payments of your project.
+
+## Check the key
+
+This code creates nothing. It asks for an order that does not exist.
+
+<Example id="client" />
+
+If the key is wrong, the client throws the error `INVALID_API_KEY`.
+
+The example shortens the time limits to show where you set them. By default one attempt takes at most 10 seconds and the whole call with its repeats 30 seconds. Starting a payment has its own limit of 90 seconds. Read more in [Errors and retries](/en/errors/).
+
+Next step: [First payment](/en/first-payment/).

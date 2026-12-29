@@ -1,0 +1,40 @@
+---
+title: Bony
+description: Wystaw bon w kampanii promocyjnej i przyjmij nim płatność.
+---
+
+import Example from "~/components/Example.astro";
+
+Ten kod wystawia bon o wartości 100,00 w walucie kampanii i wypisuje jego kod.
+
+<Example id="voucher" />
+
+Bon należy do kampanii. Kampanię zakładasz w panelu, w dziale „Kampanie promocyjne”. Jej id znajdziesz w adresie strony kampanii, po `/vouchers/`.
+
+- `groupId` to id kampanii.
+- `startBalance` to wartość bonu w najmniejszej jednostce waluty.
+- Walutę i datę ważności bon bierze z kampanii.
+
+Wszystkie pola: [createVoucher](/pl/reference/#createVoucher).
+
+## Zapłać bonem
+
+Gdy metodę wybierasz sam, [rozpocznij płatność](/pl/first-payment/) z metodą `voucher` i kodem w polu `voucherCode`. Gdy bon jest wart mniej niż zamówienie, podaj w `amount` kwotę, którą chcesz z niego pobrać. Resztę kupujący dopłaci inną metodą.
+
+## Odmowy
+
+| Kod | Co znaczy |
+|---|---|
+| `VOUCHER_GROUP_NOT_FOUND` | nie ma takiej kampanii |
+| `VOUCHER_INVALID` | nie ma bonu o takim kodzie |
+| `VOUCHER_INSUFFICIENT_FUNDS` | na bonie jest za mało środków |
+| `VOUCHER_CURRENCY_MISMATCH` | bon jest w innej walucie |
+| `VOUCHER_EXPIRED` | bon stracił ważność |
+| `VOUCHER_BLOCKED` | bon jest zablokowany |
+| `VOUCHER_CANCELLED` | bon jest anulowany |
+
+Pierwszy kod dotyczy wystawiania bonu, pozostałe płatności bonem.
+
+## Gdy wywołanie zostało przerwane
+
+Klient nie powtarza wystawienia bonu, bo każde wywołanie tworzy nowy bon z pieniędzmi. Po limicie czasu albo zerwanym połączeniu sprawdź kampanię w panelu, zanim wystawisz bon ponownie.

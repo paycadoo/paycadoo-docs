@@ -1,0 +1,91 @@
+---
+title: Powiadomienia
+description: Odbieraj powiadomienia o zmianie zamówienia, sprawdzaj podpis i bezpiecznie obsługuj powtórki.
+---
+
+import Example from "~/components/Example.astro";
+
+Ten kod odbiera powiadomienie, sprawdza podpis, odczytuje zamówienie z API i zapisuje je w bazie.
+
+<Example id="webhook" />
+
+Przykład używa bazy SQLite, żeby działał bez serwera bazy. W JavaScripcie potrzebuje Node.js 22.13 lub nowszego i paczki `express`, a w PHP rozszerzenia `pdo_sqlite`. W sklepie użyj swojej bazy.
+
+Paycadoo wysyła powiadomienie, gdy zmieni się stan zamówienia albo zwrotu. Pierwsze przychodzi zaraz po założeniu zamówienia, ze stanem `CREATED`.
+
+## Ustaw adres
+
+Masz dwa miejsca:
+
+- pole `webhookUrl` przy zakładaniu zamówienia albo subskrypcji,
+- „Domyślny adres URL do notyfikacji IPN” w panelu, dla zamówień bez własnego adresu.
+
+Adres musi być dostępny z internetu. Paycadoo wysyła na niego żądanie `POST` z treścią w formacie JSON.
+
+## Obsłuż powiadomienie
+
+Trzymaj się tej kolejności:
+
+1. Sprawdź podpis. Gdy się nie zgadza, zapisz to w logu, odpowiedz `200` i niczego więcej nie rób.
+2. Odczytaj zamówienie metodą `orders.get`.
+3. W jednej transakcji bazy zapisz stan i kwoty, dodaj klucz i zrób to, co ma się stać tylko raz.
+4. Odpowiedz `200` dopiero po zatwierdzeniu transakcji. Przy każdym błędzie odpowiedz `500`.
+
+Gdy odpowiesz innym kodem niż `2xx` albo wcale, Paycadoo wyśle powiadomienie ponownie. Dlatego błąd odczytu albo zapisu musi dać `500`. Odpowiedź `200` przed zapisem może zgubić opłacone zamówienie.
+
+Powiadomienie z błędnym podpisem dostaje `200`, bo ponowne wysłanie niczego by nie naprawiło. Paycadoo nie wyśle go drugi raz, więc sprawdzaj log. Zły klucz w konfiguracji odrzuci wszystkie powiadomienia.
+
+Odpowiadaj szybko. Dłuższą pracę, na przykład wysyłkę maila, w transakcji tylko zleć, a wykonaj ją po odpowiedzi.
+
+## Przygotuj się na powtórki
+
+Jedna zmiana to jedno powiadomienie, ale to samo powiadomienie może dotrzeć więcej niż raz. Dzieje się tak na przykład wtedy, gdy Twoja odpowiedź zginie po drodze.
+
+- **Stan i kwoty kopiuj zawsze.** Po częściowym zwrocie stan nadal jest `PAID`, a zmienia się tylko `refundedAmount`. Gdybyś pominął takie powiadomienie, nie zobaczysz zwrotu.
+- **Pracę jednorazową rób tylko przy nowym kluczu.** Klucz to id i stan zamówienia. Wydanie towaru powtórzone dwa razy kosztuje.
+- **Klucz licz z odczytanego zamówienia, a nie z powiadomienia.** Spóźnione powiadomienie może mieć starszy stan niż zamówienie w API.
+- **Klucz zapisuj w tej samej transakcji co resztę.** Gdy zapiszesz go wcześniej, a potem coś się nie uda, ponowione powiadomienie wyda się już obsłużone.
+
+## Treść powiadomienia
+
+```json
+{
+  "type": "order",
+  "order": {
+    "id": "7b0f1a52-3c4d-4e5f-8a9b-0c1d2e3f4a5b",
+    "merchantId": "shop-1001",
+    "status": "PAID",
+    "price": 12900,
+    "currency": "PLN",
+    "paidAmount": 12900,
+    "remainingAmount": 0,
+    "refundedAmount": 0,
+    "payments": []
+  },
+  "signature": "..."
+}
+```
+
+To skrót. Obiekt `order` ma też między innymi dane kupującego, `metadata` oraz listę płatności ze zwrotami. Nie ma w nim pozycji zamówienia.
+
+Podpis obejmuje tylko pięć pól. Wpłaconych kwot i listy płatności nie chroni, dlatego bierz je z API, a nie z powiadomienia.
+
+## Podpis
+
+Klient sprawdza podpis za Ciebie. Jeśli używasz innego języka, zrób to tak:
+
+1. Połącz pięć wartości z powiadomienia znakiem `|`, w kolejności podanej niżej.
+2. Policz HMAC-SHA256 z tego tekstu. Kluczem jest „Klucz prywatny do notyfikacji IPN” z [panelu](/pl/getting-started/).
+3. Zapisz wynik szesnastkowo i porównaj z polem `signature` funkcją o stałym czasie.
+
+```text
+type|order.id|order.status|order.price|order.currency
+```
+
+Dla przykładu powyżej podpisywany tekst wygląda tak:
+
+```text
+order|7b0f1a52-3c4d-4e5f-8a9b-0c1d2e3f4a5b|PAID|12900|PLN
+```
+
+Gdy podpis nigdy się nie zgadza, sprawdź, czy używasz klucza do powiadomień, a nie klucza do API.

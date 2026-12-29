@@ -1,0 +1,58 @@
+---
+title: Instalacja i klucz API
+description: Zainstaluj klienta Paycadoo dla Node.js albo PHP, weź klucz API z panelu i sprawdź, czy działa.
+---
+
+import Example from "~/components/Example.astro";
+import Install from "~/components/Install.astro";
+
+Tu zainstalujesz klienta, weźmiesz klucz z panelu i sprawdzisz, czy działa.
+
+## Zainstaluj klienta
+
+<Install />
+
+| Język | Wymagania |
+|---|---|
+| JavaScript | Node.js 20.19 lub nowszy |
+| PHP | PHP 7.4 lub nowszy z rozszerzeniami `curl` i `json` |
+
+Kod klientów jest na GitHubie: [paycadoo-js](https://github.com/paycadoo/paycadoo-js) i [paycadoo-php](https://github.com/paycadoo/paycadoo-php).
+
+## Weź klucze z panelu
+
+1. Zaloguj się na [paycadoo.com](https://paycadoo.com).
+2. Otwórz „Ustawienia projektu”, zakładka „Aktualny projekt”.
+3. W karcie „Integracja API” znajdziesz dwa klucze. Widzi je administrator projektu.
+
+| Pole w panelu | Do czego służy | Zmienna w przykładach |
+|---|---|---|
+| Klucz do API | uwierzytelnia Twoje żądania | `PAYCADOO_API_KEY` |
+| Klucz prywatny do notyfikacji IPN | sprawdza podpis [powiadomień](/pl/webhooks/) | `PAYCADOO_WEBHOOK_SECRET` |
+
+Zapisz oba klucze w zmiennych środowiskowych serwera:
+
+```bash
+export PAYCADOO_API_KEY="..."
+export PAYCADOO_WEBHOOK_SECRET="..."
+```
+
+## Chroń klucz
+
+- Używaj klucza tylko na serwerze. Nie umieszczaj go w kodzie strony, aplikacji mobilnej ani w repozytorium.
+- Kto ma klucz, może zakładać zamówienia i zlecać zwroty w Twoim projekcie.
+- Gdy klucz wycieknie, wygeneruj nowy w panelu. Stary przestaje wtedy działać, więc od razu podmień go na serwerze.
+
+Nie ma publicznego klucza testowego. Klucz z panelu działa na prawdziwych płatnościach Twojego projektu.
+
+## Sprawdź klucz
+
+Ten kod niczego nie zakłada. Pyta o zamówienie, którego nie ma.
+
+<Example id="client" />
+
+Gdy klucz jest zły, klient zgłasza błąd `INVALID_API_KEY`.
+
+Przykład skraca limity czasu, żeby pokazać, gdzie się je ustawia. Domyślnie jedna próba trwa najwyżej 10 sekund, a całe wywołanie z powtórkami 30 sekund. Rozpoczęcie płatności ma własny limit 90 sekund. Więcej piszemy w [Błędach i ponawianiu](/pl/errors/).
+
+Następny krok: [Pierwsza płatność](/pl/first-payment/).

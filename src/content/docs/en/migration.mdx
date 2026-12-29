@@ -1,0 +1,91 @@
+---
+title: Migration
+description: Replace REST v1 and old GraphQL API calls with API v2. Tables of old and new calls and a list of what v2 does not have.
+---
+
+Here you find the API v2 counterpart of each old call and a list of what v2 does not have today.
+
+- The API key stays the same.
+- The format and the signature of [notifications](/en/webhooks/) stay unchanged.
+- You can read orders created with the old API through v2 with the same id.
+
+This means you can move your calls one by one. Start by [installing the client](/en/getting-started/).
+
+## From REST v1
+
+| v1 | v2 | Client method |
+|---|---|---|
+| `POST /v1/order` | [createOrder](/en/reference/#createOrder) | `orders.create` |
+| `GET /v1/order/{id}` | [getOrder](/en/reference/#getOrder) | `orders.get` |
+| `POST /v1/order/{id}/payment` | [startPayment](/en/reference/#startPayment) | `payments.create` |
+| `POST /v1/order/{id}/refund` | [refundPayment](/en/reference/#refundPayment) | `payments.refund` |
+| `GET /v1/me` | none | none |
+
+### Order
+
+- The response to creating an order is `orderId` and `paywallUrl`, not the whole `order` object.
+- There is no `payment` field. Create the order and then start the payment with a separate call.
+- There are no `billingAddress` and `shippingAddress` fields and no `paywall` object.
+- Reading an order gives additional amounts, but not the buyer's data, `metadata`, the list of refunds, the browser data and the redirect address.
+
+### Payment and refund
+
+- `amount` and `currency` of a payment are optional. By default a payment covers the whole remaining amount.
+- Send an idempotency key, then the client safely repeats an interrupted request.
+- A refund concerns one payment, not the whole order. `amount` is required and there is no `merchantId` field.
+
+### Error codes
+
+| v1 | v2 |
+|---|---|
+| `400 ORDER_ALREADY_EXISTS` | `409 ORDER_ALREADY_EXISTS` |
+| `400 ORDER_INVALID_STATUS` | `409 ORDER_INVALID_STATUS` |
+| `CANNOT_BE_REFUNDED` | `REFUND_AMOUNT_EXCEEDED`, `REFUND_IN_PROGRESS` or `PAYMENT_NOT_REFUNDABLE` |
+| `500` when the provider fails | `502` |
+
+## From the old GraphQL API
+
+| GraphQL operation | Client method |
+|---|---|
+| `createOrder` | `orders.create` |
+| `orderByPk` | `orders.get` |
+| orders by `merchantId` | `orders.listForInvoice` |
+| `createPayment` | `payments.create` |
+| recording a manual payment | `payments.createManual` |
+| `paymentByPk` | `payments.get` |
+| `refundPayment` | `payments.refund` |
+| list of products | `products.list` |
+| creating a subscription | `subscriptions.create` |
+| reading a subscription | `subscriptions.get` |
+| calculating a subscription price | `subscriptions.calculatePrice` |
+| adding an item | `subscriptions.items.insert` |
+| list of items | `subscriptions.items.list` |
+| end date of an item | `subscriptions.items.setEndsAt` |
+| `generateVouchers` for one voucher | `vouchers.generateOne` |
+
+`orders.listForInvoice` looks for orders whose id or `merchantId` equals the given value, and for further orders of the same invoice. It is not a free filter.
+
+## What v2 does not have
+
+| Area | What is missing |
+|---|---|
+| Orders | free lists and filters, cancelling, refunding a whole order with one call, sending a notification again |
+| Payments | free lists and filters, forcing a status refresh, payment parameters |
+| Refunds | reading and listing refunds, forcing a status refresh |
+| Payment page | list of methods, custom message, Apple Pay session, token check |
+| Currencies | converting amounts |
+| Subscriptions | list of subscriptions, subscription address, reading an item by id, changing an item, changing prices by product, pausing items |
+| Vouchers | reading by code and by id, list, issuing many vouchers at once, managing campaigns |
+
+If you need something from this list, write to us before you move your integration.
+
+You can replace some of the missing calls in another way:
+
+- Instead of refunding a whole order, request a [refund](/en/refunds/) of each paid payment from the `payments` field.
+- Instead of a list of payments of an order, use the `payments` field from `orders.get`.
+- Instead of a list of refunds, use the `refundedAmount` of the payment.
+- Instead of many vouchers at once, call `vouchers.generateOne` for each one.
+
+## JavaScript client 0.x
+
+Version 1.0 uses only API v2, so it does not have the methods that worked through GraphQL. The names of the fields in `payments.create` have changed too. The [README of the client](https://github.com/paycadoo/paycadoo-js#migrating-from-0x-to-10) has the full list of changes.

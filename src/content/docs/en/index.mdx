@@ -1,0 +1,37 @@
+---
+title: Introduction
+description: Accept payments in your shop with the Paycadoo API. Two ways to integrate and where to start.
+---
+
+import Example from "~/components/Example.astro";
+
+This code creates an order and returns the address of the page where the buyer pays.
+
+<Example id="first-payment" />
+
+Paycadoo accepts payments on your behalf. Your server creates an order through the API, the buyer pays, and Paycadoo notifies your server of the result. You use the API through a client for JavaScript (Node.js) or PHP.
+
+## Two ways
+
+- **Hosted payment page.** You redirect the buyer to the address from the response (`paywallUrl`). The buyer chooses the payment method on the Paycadoo page. Start with this way, because it needs the least code.
+- **Your own choice of method.** The buyer chooses the method in your shop and you start the payment through the API. You handle rejections, waiting and repeats yourself.
+
+[First payment](/en/first-payment/) describes both ways. Orders, notifications and refunds work the same in each of them.
+
+## Where to start
+
+1. [Install the client and get your API key](/en/getting-started/).
+2. [Accept your first payment](/en/first-payment/).
+3. [Receive notifications](/en/webhooks/).
+4. [Handle errors and broken connections](/en/errors/).
+
+Then add what you need: [refunds](/en/refunds/), [subscriptions](/en/subscriptions/) or [vouchers](/en/vouchers/). All fields and responses are in the [list of API operations](/en/reference/).
+
+Do you already use an older API? See [Migration](/en/migration/).
+
+## Rules for the whole API
+
+- Amounts are integers in the smallest unit of the currency. `12900` is 129.00 PLN.
+- Dates have a time zone, for example `2027-01-15T12:00:00Z`.
+- An unknown field in a request gives the error `VALIDATION_ERROR`, so a typo does not go unnoticed.
+- An API key sees only the data of its own project.

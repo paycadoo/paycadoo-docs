@@ -1,0 +1,91 @@
+---
+title: Przejście ze starego API
+description: Zamień wywołania REST v1 i starego API GraphQL na API v2. Tabele stare i nowe oraz lista tego, czego w v2 nie ma.
+---
+
+Tu znajdziesz odpowiednik każdego starego wywołania w API v2 i listę tego, czego w v2 dziś nie ma.
+
+- Klucz API zostaje ten sam.
+- Format i podpis [powiadomień](/pl/webhooks/) zostają bez zmian.
+- Zamówienia założone starym API odczytasz przez v2 po tym samym id.
+
+Możesz więc przenosić wywołania po kolei. Zacznij od [instalacji klienta](/pl/getting-started/).
+
+## Z REST v1
+
+| v1 | v2 | Metoda klienta |
+|---|---|---|
+| `POST /v1/order` | [createOrder](/pl/reference/#createOrder) | `orders.create` |
+| `GET /v1/order/{id}` | [getOrder](/pl/reference/#getOrder) | `orders.get` |
+| `POST /v1/order/{id}/payment` | [startPayment](/pl/reference/#startPayment) | `payments.create` |
+| `POST /v1/order/{id}/refund` | [refundPayment](/pl/reference/#refundPayment) | `payments.refund` |
+| `GET /v1/me` | brak | brak |
+
+### Zamówienie
+
+- Odpowiedź na założenie zamówienia to `orderId` i `paywallUrl`, a nie cały obiekt `order`.
+- Nie ma pola `payment`. Załóż zamówienie, a potem rozpocznij płatność osobnym wywołaniem.
+- Nie ma pól `billingAddress` i `shippingAddress` ani obiektu `paywall`.
+- Odczyt zamówienia ma dodatkowe kwoty, ale nie ma danych kupującego, `metadata`, listy zwrotów, danych przeglądarki i adresu przekierowania.
+
+### Płatność i zwrot
+
+- `amount` i `currency` płatności są opcjonalne. Domyślnie płatność obejmuje całą pozostałą kwotę.
+- Podawaj klucz idempotencji, wtedy klient bezpiecznie powtórzy przerwane żądanie.
+- Zwrot dotyczy jednej płatności, a nie całego zamówienia. `amount` jest wymagane, a pola `merchantId` nie ma.
+
+### Kody błędów
+
+| v1 | v2 |
+|---|---|
+| `400 ORDER_ALREADY_EXISTS` | `409 ORDER_ALREADY_EXISTS` |
+| `400 ORDER_INVALID_STATUS` | `409 ORDER_INVALID_STATUS` |
+| `CANNOT_BE_REFUNDED` | `REFUND_AMOUNT_EXCEEDED`, `REFUND_IN_PROGRESS` albo `PAYMENT_NOT_REFUNDABLE` |
+| `500` przy awarii operatora | `502` |
+
+## Ze starego API GraphQL
+
+| Operacja GraphQL | Metoda klienta |
+|---|---|
+| `createOrder` | `orders.create` |
+| `orderByPk` | `orders.get` |
+| zamówienia po `merchantId` | `orders.listForInvoice` |
+| `createPayment` | `payments.create` |
+| ręczne zapisanie wpłaty | `payments.createManual` |
+| `paymentByPk` | `payments.get` |
+| `refundPayment` | `payments.refund` |
+| lista produktów | `products.list` |
+| założenie subskrypcji | `subscriptions.create` |
+| odczyt subskrypcji | `subscriptions.get` |
+| liczenie ceny subskrypcji | `subscriptions.calculatePrice` |
+| dodanie pozycji | `subscriptions.items.insert` |
+| lista pozycji | `subscriptions.items.list` |
+| data końca pozycji | `subscriptions.items.setEndsAt` |
+| `generateVouchers` dla jednego bonu | `vouchers.generateOne` |
+
+`orders.listForInvoice` szuka zamówień, których id albo `merchantId` jest równe podanej wartości, oraz kolejnych zamówień tej samej faktury. Nie jest to dowolny filtr.
+
+## Czego w v2 nie ma
+
+| Obszar | Czego nie ma |
+|---|---|
+| Zamówienia | dowolnych list i filtrów, anulowania, zwrotu całego zamówienia jednym wywołaniem, ponownego wysłania powiadomienia |
+| Płatności | dowolnych list i filtrów, wymuszenia odświeżenia stanu, parametrów płatności |
+| Zwroty | odczytu i listy zwrotów, wymuszenia odświeżenia stanu |
+| Strona płatności | listy metod, własnego komunikatu, sesji Apple Pay, sprawdzania tokenu |
+| Waluty | przeliczania kwot |
+| Subskrypcje | listy subskrypcji, adresu subskrypcji, odczytu pozycji po id, zmiany pozycji, zmiany cen po produkcie, wstrzymywania pozycji |
+| Bony | odczytu po kodzie i po id, listy, wystawiania wielu bonów naraz, zarządzania kampaniami |
+
+Jeśli czegoś z tej listy potrzebujesz, napisz do nas, zanim przeniesiesz integrację.
+
+Część braków zastąpisz inaczej:
+
+- Zamiast zwrotu całego zamówienia zleć [zwrot](/pl/refunds/) każdej opłaconej płatności z pola `payments`.
+- Zamiast listy płatności zamówienia użyj pola `payments` z `orders.get`.
+- Zamiast listy zwrotów użyj `refundedAmount` płatności.
+- Zamiast wielu bonów naraz wywołaj `vouchers.generateOne` dla każdego.
+
+## Klient JavaScript 0.x
+
+Wersja 1.0 korzysta tylko z API v2, więc nie ma metod, które działały przez GraphQL. Zmieniły się też nazwy pól w `payments.create`. Pełną listę zmian ma [README klienta](https://github.com/paycadoo/paycadoo-js#migrating-from-0x-to-10).

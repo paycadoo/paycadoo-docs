@@ -1,0 +1,46 @@
+---
+title: Refunds
+description: Refund a whole payment or a part of it and check that the refund succeeded.
+---
+
+import Example from "~/components/Example.astro";
+
+This code finds the paid payment of an order and refunds 50.00 PLN of it.
+
+<Example id="refund" />
+
+A refund concerns a payment, not an order. If an order has several paid payments, request a refund for each one separately.
+
+- `amount` is required, in the currency of the payment and in grosze. To refund everything, send the `amount` of the payment minus its `refundedAmount`.
+- `reason` is the reason for the refund. You can leave it out.
+
+All fields: [refundPayment](/en/reference/#refundPayment).
+
+## Check the result
+
+| Refund status | What it means |
+|---|---|
+| `ACCEPTED` | the refund is accepted |
+| `PENDING` | the provider has not confirmed it yet |
+| `REJECTED` | the provider rejected the refund, you keep the money |
+
+The method returns `ACCEPTED` or `PENDING`. You learn about a later change from a [notification](/en/webhooks/). The `refundedAmount` field of the payment and of the order sums up the accepted refunds.
+
+After a partial refund the order stays `PAID`. When you refund everything, it becomes `REFUNDED`.
+
+A refund of a manually recorded payment is `ACCEPTED` at once. Paycadoo only records it and you return the money yourself.
+
+## Refusals
+
+| Code | What it means | What to do |
+|---|---|---|
+| `REFUND_AMOUNT_EXCEEDED` | the amount is greater than what is left to refund | read the payment and correct the amount |
+| `REFUND_IN_PROGRESS` | another refund of this payment waits for its result | wait for its result |
+| `PAYMENT_NOT_REFUNDABLE` | the payment is not paid or has already been refunded in full | check the status of the payment |
+| `REFUND_PROVIDER_ERROR` | the provider refused the refund | read the payment before you try again |
+
+## When the call was interrupted
+
+The client does not repeat a refund itself, because each call can return the money once more. After a time limit or a broken connection read the payment with `payments.get` and compare `refundedAmount`.
+
+This field does not include refunds in the `PENDING` status. If the amount has not changed, the refund may still be waiting. Wait for the notification or check the payment in the panel before you request the refund a second time.
