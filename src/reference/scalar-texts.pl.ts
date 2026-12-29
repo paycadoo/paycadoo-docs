@@ -148,6 +148,9 @@ const fixedTexts: Record<string, string> = {
   "Code sample": "Przykład kodu",
   "Clear Search": "Wyczyść wyszukiwanie",
   "Close modal": "Zamknij okno",
+  // Between the names of types: "array of object", "string or null".
+  "array of": "tablica:",
+  or: "lub",
   "No results found": "Brak wyników",
 };
 

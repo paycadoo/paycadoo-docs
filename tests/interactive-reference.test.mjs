@@ -23,6 +23,7 @@ test("labels written into the code of Scalar are in Polish", () => {
   assert.equal(translateFixedText("Copied to the clipboard"), "Skopiowano do schowka");
   assert.equal(translateFixedText(" No results found "), " Brak wyników ");
   assert.equal(translateFixedText("Code sample"), "Przykład kodu");
+  assert.equal(translateFixedText("array of"), "tablica:");
   assert.equal(translateFixedText("Copy cURL code"), "Kopiuj kod (cURL)");
   assert.equal(translateFixedText("Notifications alt+T"), "Powiadomienia alt+T");
   assert.equal(translateFixedText("Copy of the order"), "Copy of the order");
