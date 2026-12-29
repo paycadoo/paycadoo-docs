@@ -84,7 +84,7 @@ function checkOperationText() {
   for (const language of LANGUAGES) {
     const file = `${language}/reference/index.html`;
     for (const operation of pages.get(file)?.root.querySelectorAll("[data-operation]") ?? [])
-      if (/paycadoo(\.|->)\w/.test(operation.textContent.replaceAll("&gt;", ">")))
+      if (/paycadoo(\.(?!com\b)|->)\w/.test(operation.textContent.replaceAll("&gt;", ">")))
         errors.push(`${file}: operation ${operation.getAttribute("data-operation")} names a client method`);
   }
 }

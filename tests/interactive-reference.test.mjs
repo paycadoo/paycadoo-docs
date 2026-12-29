@@ -18,6 +18,20 @@ test("the switch of languages is ours: the page chooses the client in Scalar", (
   assert.match(page, /defaultHttpClient: languages\.get\(language\)/);
 });
 
+// Without the base path the menu does not scroll to an operation on a page opened without an anchor.
+test("Scalar uses the same start of addresses as the menu", () => {
+  const page = read("src/components/ApiReference.astro");
+  assert.ok(page.includes('pathRouting: { basePath: "#api" }'));
+  assert.match(page, /\[operation\.id, `api\/tag\//);
+});
+
+test("the old addresses of the reference redirect with and without the last slash", () => {
+  const redirects = read("public/_redirects").trim().split("\n");
+  for (const language of ["pl", "en"])
+    for (const address of [`/${language}/api`, `/${language}/api/`])
+      assert.ok(redirects.includes(`${address} /${language}/reference/ 301`), address);
+});
+
 test("the CSP lets the browser talk only to this site", () => {
   const csp = read("public/_headers").match(/Content-Security-Policy: (.+)/)[1];
   assert.match(csp, /default-src 'self'/);

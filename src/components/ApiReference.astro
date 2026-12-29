@@ -49,7 +49,9 @@ const addresses = groups.flatMap(({ id, operations }) => [
     }
   };
   const followAddress = () => {
-    const address = addresses.get(location.hash.slice(1));
+    const name = location.hash.slice(1);
+    // An address without the base path comes from a link copied from an earlier version.
+    const address = addresses.get(name) ?? (names.has(`api/${name}`) ? `api/${name}` : undefined);
     if (address) history.replaceState(history.state, "", `#${address}`);
     markOperation();
   };
@@ -98,6 +100,8 @@ const addresses = groups.flatMap(({ id, operations }) => [
     defaultHttpClient: languages.get(language),
     persistSelectedClient: false,
     slug: "api",
+    // Without it Scalar guesses the start of its addresses from the one the page was opened with.
+    pathRouting: { basePath: "#api" },
     // The menu and the search are those of the site.
     showSidebar: false,
     hideSearch: true,
