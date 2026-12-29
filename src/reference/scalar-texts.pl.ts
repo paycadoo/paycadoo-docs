@@ -145,6 +145,9 @@ const fixedTexts: Record<string, string> = {
   Copy: "Kopiuj",
   Copied: "Skopiowano",
   "Copy code": "Kopiuj kod",
+  "Code sample": "Przykład kodu",
+  "Clear Search": "Wyczyść wyszukiwanie",
+  "Close modal": "Zamknij okno",
   "No results found": "Brak wyników",
 };
 
