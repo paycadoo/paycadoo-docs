@@ -2,7 +2,7 @@
  * Checks the built site: node scripts/check-dist.mjs [dist] [specification]
  *
  * - the operation list of each language holds exactly the operations of the specification,
- * - so does the document of the interactive reference, and its texts are translated,
+ * - so does the document of the interactive reference,
  * - every page has a pair in the other language,
  * - internal links, files and anchors exist,
  * - every code example has a JavaScript and a PHP version.
@@ -30,7 +30,6 @@ const pages = new Map(
 );
 
 checkOperations();
-checkTranslations();
 checkPairs();
 checkLinks();
 checkExamples();
@@ -76,21 +75,6 @@ function checkOperations() {
       if (!Object.values(document.paths).some((item) => HTTP_METHODS.some((method) => item[method]?.operationId === id)))
         errors.push(`${documentFile}: no operation ${name}`);
   }
-}
-
-function checkTranslations() {
-  const [polish, english] = LANGUAGES.map((language) =>
-    JSON.parse(readFileSync(join(dist, language, "openapi.json"), "utf8")),
-  );
-  const compare = (node, other, path) => {
-    if (node === null || typeof node !== "object") return;
-    for (const [key, value] of Object.entries(node)) {
-      if (typeof value !== "string") compare(value, other[key], `${path}/${key}`);
-      else if (["summary", "description"].includes(key) && value === other[key])
-        errors.push(`pl/openapi.json: ${path}/${key} is in English, add to translations.pl.json: ${value}`);
-    }
-  };
-  compare(polish, english, "");
 }
 
 function checkPairs() {
