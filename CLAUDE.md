@@ -12,7 +12,7 @@ Cloudflare Worker. Quick check of everything: `npm run check`.
   `<Example id="<id>" />`. No `js`, `ts` or `php` blocks in the pages; `json`, `text` and `bash` are fine.
 - The operation list is built from `openapi/paycadoo-v2.yaml`. Do not edit that file by hand. After an
   update, `npm test` names the missing Polish texts (`src/reference/translations.pl.json`, keyed by the
-  English text) and client methods (`src/reference/client-methods.ts`).
+  English text) and samples (`examples/api-<operationId>/`).
 - Document only what the API and the clients do today.
 - Code, comments, commits and test names are in English.
 - Packages come from npmjs only, in exact versions.

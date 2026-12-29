@@ -41,7 +41,7 @@ const addresses = groups.flatMap(({ id, operations }) => [
 
   /** Marks the operation in the menu and opens its group. */
   const markOperation = () => {
-    const name = names.get(decodeURIComponent(location.hash.slice(1)));
+    const name = names.get(location.hash.slice(1));
     for (const link of operationLinks) {
       const current = link.dataset.operationLink === name;
       link.toggleAttribute("data-current", current);
@@ -53,6 +53,12 @@ const addresses = groups.flatMap(({ id, operations }) => [
     if (address) history.replaceState(history.state, "", `#${address}`);
     markOperation();
   };
+  // Scalar draws nothing when it cannot decode the address.
+  try {
+    decodeURIComponent(location.hash);
+  } catch {
+    history.replaceState(history.state, "", location.pathname);
+  }
   followAddress();
   // Added before Scalar adds its own listener, so Scalar already reads its own address.
   addEventListener("popstate", followAddress);

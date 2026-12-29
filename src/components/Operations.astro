@@ -1,6 +1,5 @@
 ---
 import { getReference, type Locale } from "~/reference";
-import { clientMethods, jsCall, phpCall } from "~/reference/client-methods";
 import { ui } from "~/reference/ui";
 import "~/styles/operations.css";
 import "~/styles/verbs.css";
@@ -13,10 +12,6 @@ type Props = { locale: Locale };
 const { locale } = Astro.props;
 const t = ui[locale];
 const { intro, groups } = getReference(locale);
-const languages = [
-  { label: "JavaScript", call: jsCall },
-  { label: "PHP", call: phpCall },
-];
 ---
 
 <div class="not-content operations">
@@ -45,7 +40,6 @@ const languages = [
       <section>
         <h2 id={group.id} lang={group.title.lang}>{group.title.text}</h2>
         {group.operations.map((operation) => {
-          const methods = clientMethods[operation.id] ?? [];
           return (
             <article data-operation={operation.id} data-endpoint={`${operation.method} ${operation.path}`}>
               <h3 id={operation.id} lang={operation.summary.lang}>
@@ -55,16 +49,6 @@ const languages = [
                 <span class:list={["verb", operation.method.toLowerCase()]}>{operation.method}</span>
                 <code>{operation.path}</code>
               </p>
-              {methods.length > 0 && (
-                <dl class="client" aria-label={t.client}>
-                  {languages.map(({ label, call }) => (
-                    <div>
-                      <dt>{label}</dt>
-                      <dd>{methods.map((method) => <code>{call(method)}</code>)}</dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
               <Blocks blocks={operation.description} />
 
               {operation.parameters.length > 0 && (

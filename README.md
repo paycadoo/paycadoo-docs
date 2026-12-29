@@ -43,8 +43,7 @@ npm test
 
 The first command replaces `openapi/paycadoo-v2.yaml` with the document served by the API. New operations
 appear on the page by themselves. The tests then name what to add: Polish texts in
-`src/reference/translations.pl.json`, client methods in `src/reference/client-methods.ts`
-and samples in `examples/api-<operationId>/`.
+`src/reference/translations.pl.json` and samples in `examples/api-<operationId>/`.
 
 The API reference (`/pl/reference/`, `/en/reference/`) is [Scalar](https://github.com/scalar/scalar) over the
 same document. It only shows the API: sending requests is off and the CSP in `public/_headers` blocks it.
