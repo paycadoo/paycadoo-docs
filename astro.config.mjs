@@ -1,19 +1,38 @@
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
+import { codeTheme } from "./src/code-theme.mjs";
 import { LANGUAGE_KEY } from "./src/language.mjs";
 
 /** Every page, in reading order. Each slug exists in both languages. */
-const pages = [
-  { slug: "index", en: "Introduction", pl: "Wprowadzenie" },
-  { slug: "getting-started", en: "Installation and API key", pl: "Instalacja i klucz API" },
-  { slug: "first-payment", en: "First payment", pl: "Pierwsza płatność" },
-  { slug: "webhooks", en: "Notifications", pl: "Powiadomienia" },
-  { slug: "refunds", en: "Refunds", pl: "Zwroty" },
-  { slug: "subscriptions", en: "Subscriptions", pl: "Subskrypcje" },
-  { slug: "vouchers", en: "Vouchers", pl: "Bony" },
-  { slug: "errors", en: "Errors and retries", pl: "Błędy i ponawianie" },
-  { slug: "migration", en: "Migration", pl: "Przejście ze starego API" },
-  { slug: "reference", en: "API operations", pl: "Lista operacji API" },
+const groups = [
+  {
+    en: "Start",
+    pl: "Start",
+    pages: [
+      { slug: "index", en: "Introduction", pl: "Wprowadzenie" },
+      { slug: "getting-started", en: "Installation and API key", pl: "Instalacja i klucz API" },
+      { slug: "first-payment", en: "First payment", pl: "Pierwsza płatność" },
+    ],
+  },
+  {
+    en: "Guides",
+    pl: "Przewodniki",
+    pages: [
+      { slug: "webhooks", en: "Notifications", pl: "Powiadomienia" },
+      { slug: "refunds", en: "Refunds", pl: "Zwroty" },
+      { slug: "subscriptions", en: "Subscriptions", pl: "Subskrypcje" },
+      { slug: "vouchers", en: "Vouchers", pl: "Bony" },
+      { slug: "errors", en: "Errors and retries", pl: "Błędy i ponawianie" },
+    ],
+  },
+  {
+    en: "API",
+    pl: "API",
+    pages: [
+      { slug: "migration", en: "Migration", pl: "Przejście ze starego API" },
+      { slug: "reference", en: "API operations", pl: "Lista operacji API" },
+    ],
+  },
 ];
 
 export default defineConfig({
@@ -42,7 +61,24 @@ export default defineConfig({
         "./src/styles/theme.css",
       ],
       routeMiddleware: "./src/reference/toc.ts",
-      sidebar: pages.map(({ slug, en, pl }) => ({ slug, label: en, translations: { pl } })),
+      components: { PageTitle: "./src/components/PageTitle.astro" },
+      expressiveCode: {
+        themes: [codeTheme],
+        defaultProps: { wrap: true },
+        styleOverrides: {
+          borderRadius: "var(--pc-radius-lg)",
+          borderColor: "var(--pc-code-line)",
+          codeBackground: "var(--pc-code-bg)",
+          codePaddingBlock: "1.125rem",
+          codePaddingInline: "1.25rem",
+          frames: { frameBoxShadowCssValue: "none" },
+        },
+      },
+      sidebar: groups.map(({ en, pl, pages }) => ({
+        label: en,
+        translations: { pl },
+        items: pages.map((page) => ({ slug: page.slug, label: page.en, translations: { pl: page.pl } })),
+      })),
       head: [
         {
           // Remembers the language picked in the switcher for the redirect at "/".

@@ -1,0 +1,133 @@
+---
+import logo from "~/assets/logo-dark.svg?raw";
+
+/** The title with the page description under it. The first page gets a banner with two ways in. */
+const { entry, sidebar } = Astro.locals.starlightRoute;
+const { title, description } = entry.data;
+const isHome = /^(pl|en)(\/index)?$/.test(entry.id);
+
+const links = sidebar.flatMap((item) => (item.type === "group" ? item.entries : [item]));
+const ways = ["first-payment", "reference"].map((slug) => {
+  const link = links.find((item) => item.type === "link" && item.href.endsWith(`/${slug}/`));
+  if (link?.type !== "link") throw new Error(`The sidebar has no page ${slug}`);
+  return link;
+});
+// The first two shapes of the logo are its symbol, the rest are letters.
+const symbol = logo.match(/ d="([^"]+?Z)(M[^"]+?Z)/)?.slice(1) ?? [];
+---
+
+{
+  isHome ? (
+    <div class="hero">
+      <h1 id="_top">{title}</h1>
+      <p>{description}</p>
+      <div class="ways">
+        {ways.map(({ href, label }) => <a href={href}>{label}</a>)}
+      </div>
+      <svg viewBox="0 0 306 306" aria-hidden="true">
+        {symbol.map((shape) => <path d={shape} />)}
+      </svg>
+    </div>
+  ) : (
+    <>
+      <h1 id="_top">{title}</h1>
+      <p class="lead">{description}</p>
+    </>
+  )
+}
+
+<style>
+  h1 {
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-h1);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  .lead {
+    margin-top: 0.75rem;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-lg);
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
+  .hero {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(1.5rem, 5vw, 3rem);
+    border-radius: var(--pc-radius-lg);
+    background: #00258c;
+    color: #d2dcfa;
+  }
+  .hero > :not(svg) {
+    position: relative;
+    z-index: 1;
+  }
+  .hero h1 {
+    color: #ffffff;
+  }
+  .hero p {
+    margin-top: 0.75rem;
+    max-width: 26rem;
+    font-size: var(--sl-text-lg);
+    line-height: 1.6;
+  }
+  .hero svg {
+    position: absolute;
+    inset-block: -12%;
+    inset-inline-end: -4%;
+    height: 124%;
+    fill: #1236c5;
+  }
+  .hero path + path {
+    fill: #56e061;
+  }
+  /* No room beside the text: the symbol goes under it. */
+  @media (max-width: 50rem) {
+    .hero {
+      padding-bottom: 8rem;
+    }
+    .hero svg {
+      inset-block: auto -5rem;
+      inset-inline-end: -1rem;
+      height: 12rem;
+    }
+  }
+
+  .ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.75rem;
+  }
+  .ways a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 1.25rem;
+    border: 1px solid #a0b6f7;
+    border-radius: var(--pc-radius);
+    background: #00258c;
+    color: #ffffff;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.15s;
+  }
+  .ways a:hover {
+    background: #1236c5;
+  }
+  .ways a:first-child {
+    border-color: #ffffff;
+    background: #ffffff;
+    color: #00258c;
+  }
+  .ways a:first-child:hover {
+    background: #d2dcfa;
+  }
+  .ways a:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 3px;
+  }
+</style>
