@@ -1,0 +1,41 @@
+/* Paycadoo look on top of Starlight: brand navy, Manrope, greys tinted with navy. */
+:root {
+  --sl-font: "Manrope Variable";
+  --sl-font-mono: "JetBrains Mono Variable";
+
+  --sl-color-accent-low: #12205c;
+  --sl-color-accent: #4a6cf0;
+  --sl-color-accent-high: #b3c3ff;
+  --sl-color-gray-1: #e9ecf7;
+  --sl-color-gray-2: #c3c8d9;
+  --sl-color-gray-3: #969db5;
+  --sl-color-gray-4: #555d78;
+  --sl-color-gray-5: #2b324a;
+  --sl-color-gray-6: #181d30;
+  --sl-color-black: #0e1220;
+}
+
+:root[data-theme="light"] {
+  --sl-color-accent-low: #dfe6ff;
+  --sl-color-accent: #00258c;
+  --sl-color-accent-high: #001a63;
+  --sl-color-text-accent: #00258c;
+  --sl-color-white: #0d1330;
+  --sl-color-gray-1: #1b2140;
+  --sl-color-gray-2: #303752;
+  --sl-color-gray-3: #535b78;
+  --sl-color-gray-4: #868da6;
+  --sl-color-gray-5: #c4c9da;
+  --sl-color-gray-6: #eceffa;
+  --sl-color-gray-7: #f6f7fd;
+  --sl-color-black: #ffffff;
+}
+
+.site-title img {
+  height: 1.5rem;
+}
+
+/* Code as typed: no ligature may turn "->" into an arrow. */
+:is(code, pre) {
+  font-variant-ligatures: none;
+}

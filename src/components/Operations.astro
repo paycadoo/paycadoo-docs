@@ -1,0 +1,106 @@
+---
+import { getReference, type Locale } from "~/reference";
+import { clientMethods, jsCall, phpCall } from "~/reference/client-methods";
+import { ui } from "~/reference/ui";
+import "~/styles/operations.css";
+import Blocks from "./Blocks.astro";
+import Fields from "./Fields.astro";
+
+/** The whole list of API operations, built from openapi/paycadoo-v2.yaml. */
+type Props = { locale: Locale };
+
+const { locale } = Astro.props;
+const t = ui[locale];
+const { intro, groups } = getReference(locale);
+const languages = [
+  { label: "JavaScript", call: jsCall },
+  { label: "PHP", call: phpCall },
+];
+---
+
+<div class="not-content operations">
+  <Blocks blocks={intro} />
+
+  {
+    groups.map((group) => (
+      <div class="index-group">
+        <p class="index-title" lang={group.title.lang}>{group.title.text}</p>
+        <ul>
+          {group.operations.map(({ id, method, summary }) => (
+            <li>
+              <a href={`#${id}`}>
+                <span class:list={["verb", method.toLowerCase()]}>{method}</span>
+                <span lang={summary.lang}>{summary.text}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))
+  }
+
+  {
+    groups.map((group) => (
+      <section>
+        <h2 id={group.id} lang={group.title.lang}>{group.title.text}</h2>
+        {group.operations.map((operation) => {
+          const methods = clientMethods[operation.id] ?? [];
+          return (
+            <article data-operation={operation.id} data-endpoint={`${operation.method} ${operation.path}`}>
+              <h3 id={operation.id} lang={operation.summary.lang}>
+                <a href={`#${operation.id}`}>{operation.summary.text}</a>
+              </h3>
+              <p class="endpoint">
+                <span class:list={["verb", operation.method.toLowerCase()]}>{operation.method}</span>
+                <code>{operation.path}</code>
+              </p>
+              {methods.length > 0 && (
+                <dl class="client" aria-label={t.client}>
+                  {languages.map(({ label, call }) => (
+                    <div>
+                      <dt>{label}</dt>
+                      <dd>{methods.map((method) => <code>{call(method)}</code>)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              <Blocks blocks={operation.description} />
+
+              {operation.parameters.length > 0 && (
+                <>
+                  <h4>{t.parameters}</h4>
+                  <Fields body={{ description: [], choices: [], fields: operation.parameters }} t={t} />
+                </>
+              )}
+              {operation.request && (
+                <>
+                  <h4>{t.request}</h4>
+                  <Fields body={operation.request} t={t} />
+                </>
+              )}
+
+              <h4>{t.responses}</h4>
+              <ul class="responses">
+                {operation.responses.map(({ status, codes, body }) => (
+                  <li>
+                    <span class:list={["status", Number(status) < 400 ? "ok" : "failed"]}>{status}</span>
+                    <div>
+                      <span>{t.statuses[status]}</span>
+                      {codes.length > 0 && <p class="codes">{codes.map((code) => <code>{code}</code>)}</p>}
+                      {body.fields.length > 0 && (
+                        <details>
+                          <summary>{t.fields}</summary>
+                          <Fields body={body} t={t} showRequired={false} />
+                        </details>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          );
+        })}
+      </section>
+    ))
+  }
+</div>
