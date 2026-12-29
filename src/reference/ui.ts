@@ -2,7 +2,6 @@ import type { Constraint } from "./model";
 
 /** Labels around the specification. Texts of the specification are in translations.pl.json. */
 const en = {
-  client: "Client method",
   parameters: "Parameters",
   request: "Request body",
   responses: "Responses",
@@ -40,7 +39,6 @@ const en = {
 export type Ui = typeof en;
 
 const pl: Ui = {
-  client: "Metoda klienta",
   parameters: "Parametry",
   request: "Treść żądania",
   responses: "Odpowiedzi",

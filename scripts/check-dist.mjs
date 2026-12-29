@@ -3,6 +3,7 @@
  *
  * - the operation list of each language holds exactly the operations of the specification,
  * - so does the document of the interactive reference,
+ * - the text of an operation names no client method,
  * - every page has a pair in the other language,
  * - internal links, files and anchors exist,
  * - every code example has a JavaScript and a PHP version.
@@ -30,6 +31,7 @@ const pages = new Map(
 );
 
 checkOperations();
+checkOperationText();
 checkPairs();
 checkLinks();
 checkExamples();
@@ -74,6 +76,16 @@ function checkOperations() {
     for (const { id, name } of expected)
       if (!Object.values(document.paths).some((item) => HTTP_METHODS.some((method) => item[method]?.operationId === id)))
         errors.push(`${documentFile}: no operation ${name}`);
+  }
+}
+
+/** Client calls belong to the samples, not to the text of an operation. */
+function checkOperationText() {
+  for (const language of LANGUAGES) {
+    const file = `${language}/reference/index.html`;
+    for (const operation of pages.get(file)?.root.querySelectorAll("[data-operation]") ?? [])
+      if (/paycadoo(\.(?!com\b)|->)\w/.test(operation.textContent.replaceAll("&gt;", ">")))
+        errors.push(`${file}: operation ${operation.getAttribute("data-operation")} names a client method`);
   }
 }
 

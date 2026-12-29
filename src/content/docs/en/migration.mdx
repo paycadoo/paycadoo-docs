@@ -1,6 +1,6 @@
 ---
 title: Migration
-description: Replace REST v1 and old GraphQL API calls with API v2. Tables of old and new calls and a list of what v2 does not have.
+description: Replace REST v1 calls with API v2. A table of old and new calls and a list of what v2 does not have.
 ---
 
 Here you find the API v2 counterpart of each old call and a list of what v2 does not have today.
@@ -43,28 +43,6 @@ This means you can move your calls one by one. Start by [installing the client](
 | `CANNOT_BE_REFUNDED` | `REFUND_AMOUNT_EXCEEDED`, `REFUND_IN_PROGRESS` or `PAYMENT_NOT_REFUNDABLE` |
 | `500` when the provider fails | `502` |
 
-## From the old GraphQL API
-
-| GraphQL operation | Client method |
-|---|---|
-| `createOrder` | `orders.create` |
-| `orderByPk` | `orders.get` |
-| orders by `merchantId` | `orders.listForInvoice` |
-| `createPayment` | `payments.create` |
-| recording a manual payment | `payments.createManual` |
-| `paymentByPk` | `payments.get` |
-| `refundPayment` | `payments.refund` |
-| list of products | `products.list` |
-| creating a subscription | `subscriptions.create` |
-| reading a subscription | `subscriptions.get` |
-| calculating a subscription price | `subscriptions.calculatePrice` |
-| adding an item | `subscriptions.items.insert` |
-| list of items | `subscriptions.items.list` |
-| end date of an item | `subscriptions.items.setEndsAt` |
-| `generateVouchers` for one voucher | `vouchers.generateOne` |
-
-`orders.listForInvoice` looks for orders whose id or `merchantId` equals the given value, and for further orders of the same invoice. It is not a free filter.
-
 ## What v2 does not have
 
 | Area | What is missing |
@@ -88,4 +66,4 @@ You can replace some of the missing calls in another way:
 
 ## JavaScript client 0.x
 
-Version 1.0 uses only API v2, so it does not have the methods that worked through GraphQL. The names of the fields in `payments.create` have changed too. The [README of the client](https://github.com/paycadoo/paycadoo-js#migrating-from-0x-to-10) has the full list of changes.
+Version 1.0 uses only API v2. Some of the old methods are gone and the fields in `payments.create` have other names. The [README of the client](https://github.com/paycadoo/paycadoo-js#migrating-from-0x-to-10) has the full list of changes.

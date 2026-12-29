@@ -3,6 +3,7 @@ title: Bony
 description: Wystaw bon w kampanii promocyjnej i przyjmij nim płatność.
 ---
 
+import OperationCard from "~/components/OperationCard.astro";
 import Example from "~/components/Example.astro";
 
 Ten kod wystawia bon o wartości 100,00 w walucie kampanii i wypisuje jego kod.
@@ -15,7 +16,7 @@ Bon należy do kampanii. Kampanię zakładasz w panelu, w dziale „Kampanie pro
 - `startBalance` to wartość bonu w najmniejszej jednostce waluty.
 - Walutę i datę ważności bon bierze z kampanii.
 
-Wszystkie pola: [createVoucher](/pl/reference/#createVoucher).
+<OperationCard locale="pl" ids={["createVoucher"]} />
 
 ## Zapłać bonem
 

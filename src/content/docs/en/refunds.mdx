@@ -3,6 +3,7 @@ title: Refunds
 description: Refund a whole payment or a part of it and check that the refund succeeded.
 ---
 
+import OperationCard from "~/components/OperationCard.astro";
 import Example from "~/components/Example.astro";
 
 This code finds the paid payment of an order and refunds 50.00 PLN of it.
@@ -14,7 +15,7 @@ A refund concerns a payment, not an order. If an order has several paid payments
 - `amount` is required, in the currency of the payment and in grosze. To refund everything, send the `amount` of the payment minus its `refundedAmount`.
 - `reason` is the reason for the refund. You can leave it out.
 
-All fields: [refundPayment](/en/reference/#refundPayment).
+<OperationCard locale="en" ids={["refundPayment"]} />
 
 ## Check the result
 
