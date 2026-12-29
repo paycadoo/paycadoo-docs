@@ -2,7 +2,9 @@
 import { Code, TabItem, Tabs } from "@astrojs/starlight/components";
 ---
 
-<Tabs syncKey="language">
-  <TabItem label="JavaScript"><Code code="npm install @paycadoo/client" lang="bash" frame="none" /></TabItem>
-  <TabItem label="PHP"><Code code="composer require paycadoo/client" lang="bash" frame="none" /></TabItem>
-</Tabs>
+<div class="code-tabs">
+  <Tabs syncKey="language">
+    <TabItem label="JavaScript"><Code code="npm install @paycadoo/client" lang="bash" frame="none" /></TabItem>
+    <TabItem label="PHP"><Code code="composer require paycadoo/client" lang="bash" frame="none" /></TabItem>
+  </Tabs>
+</div>
