@@ -2,6 +2,7 @@
  * Checks the built site: node scripts/check-dist.mjs [dist] [specification]
  *
  * - the operation list of each language holds exactly the operations of the specification,
+ * - so does the document of the interactive reference,
  * - every page has a pair in the other language,
  * - internal links, files and anchors exist,
  * - every code example has a JavaScript and a PHP version.
@@ -67,6 +68,12 @@ function checkOperations() {
     for (const name of listed)
       if (!expected.some((operation) => operation.name === name))
         errors.push(`${file}: operation ${name} is not in the specification`);
+
+    const documentFile = `${language}/openapi.json`;
+    const document = JSON.parse(readFileSync(join(dist, documentFile), "utf8"));
+    for (const { id, name } of expected)
+      if (!Object.values(document.paths).some((item) => HTTP_METHODS.some((method) => item[method]?.operationId === id)))
+        errors.push(`${documentFile}: no operation ${name}`);
   }
 }
 

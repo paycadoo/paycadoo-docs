@@ -197,12 +197,12 @@ export function inlineHtml(text: string): string {
 }
 
 const jsonSchema = (content: Json): Json | undefined => content.content?.["application/json"]?.schema;
-const normalize = (text: string) => text.replace(/\s+/g, " ").trim();
+export const normalize = (text: string) => text.replace(/\s+/g, " ").trim();
 const wrapUnion = (type: string) => (type.includes("|") ? `(${type})` : type);
-const titleOf = (segment: string) => (segment[0].toUpperCase() + segment.slice(1)).replaceAll("-", " ");
+export const titleOf = (segment: string) => (segment[0].toUpperCase() + segment.slice(1)).replaceAll("-", " ");
 
 /** Paragraphs and list items, each joined into one line. */
-function splitBlocks(markdown = ""): { kind: Block["kind"]; text: string }[] {
+export function splitBlocks(markdown = ""): { kind: Block["kind"]; text: string }[] {
   return markdown
     .split(/\n\s*\n|\n(?=- )/)
     .map((part) => part.trim())

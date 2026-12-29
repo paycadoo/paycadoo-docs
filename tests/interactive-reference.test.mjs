@@ -1,0 +1,30 @@
+/** The interactive reference only shows the API: the browser never sends a request. */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { translateFixedText } from "../src/reference/scalar-texts.pl.ts";
+
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+test("sending requests and the proxy of Scalar are off", () => {
+  const page = read("src/pages/[locale]/api.astro");
+  for (const setting of ["hideTestRequestButton: true", "hideClientButton: true", 'proxyUrl: ""', "telemetry: false", "agent: { disabled: true }"])
+    assert.ok(page.includes(setting), `the page no longer sets ${setting}`);
+});
+
+test("the CSP lets the browser talk only to this site", () => {
+  const csp = read("public/_headers").match(/Content-Security-Policy: (.+)/)[1];
+  assert.match(csp, /default-src 'self'/);
+  const connect = csp.match(/connect-src ([^;]+)/)?.[1] ?? "'self'";
+  assert.equal(connect.trim(), "'self'");
+});
+
+test("labels written into the code of Scalar are in Polish", () => {
+  assert.equal(translateFixedText("Copied to the clipboard"), "Skopiowano do schowka");
+  assert.equal(translateFixedText(" No results found "), " Brak wyników ");
+  assert.equal(translateFixedText("Code sample"), "Przykład kodu");
+  assert.equal(translateFixedText("array of"), "tablica:");
+  assert.equal(translateFixedText("Copy cURL code"), "Kopiuj kod (cURL)");
+  assert.equal(translateFixedText("Notifications alt+T"), "Powiadomienia alt+T");
+  assert.equal(translateFixedText("Copy of the order"), "Copy of the order");
+});

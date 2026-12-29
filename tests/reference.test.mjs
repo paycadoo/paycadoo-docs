@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { parse } from "yaml";
 import { clientMethods, phpCall } from "../src/reference/client-methods.ts";
-import { buildReference, inlineHtml } from "../src/reference/model.ts";
+import { buildReference, inlineHtml, normalize, splitBlocks } from "../src/reference/model.ts";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const source = read("openapi/paycadoo-v2.yaml");
@@ -19,6 +20,27 @@ test("lists every operation of the specification once", () => {
 test("every text of the specification has a Polish translation", () => {
   const { missing } = buildReference(source, polish);
   assert.deepEqual(missing, [], `add to src/reference/translations.pl.json:\n${missing.join("\n")}`);
+});
+
+// The interactive reference shows the whole document, also the schemas of errors the list leaves out.
+test("every text of the interactive reference has a Polish translation", () => {
+  const missing = new Set();
+  const check = (text) => polish[normalize(text)] ?? missing.add(normalize(text));
+  const walk = (node) => {
+    if (node === null || typeof node !== "object") return;
+    for (const [key, value] of Object.entries(node)) {
+      if (typeof value !== "string") walk(value);
+      else if (key === "summary") check(value);
+      // Descriptions of responses are replaced by our own texts for each status.
+      else if (key === "description" && !node.isResponse) splitBlocks(value).forEach(({ text }) => check(text));
+    }
+  };
+  const spec = parse(source);
+  const operations = Object.values(spec.paths).flatMap((item) => Object.values(item));
+  for (const { responses } of [...operations, spec.components])
+    for (const response of Object.values(responses ?? {})) response.isResponse = true;
+  walk(spec);
+  assert.deepEqual([...missing], [], "add to src/reference/translations.pl.json");
 });
 
 test("every operation has a client method", () => {
