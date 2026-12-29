@@ -7,7 +7,7 @@ Cloudflare Worker. Quick check of everything: `npm run check`.
   repositories or links to internal tools, also in commits and pull requests. CI runs only on
   `ubuntu-latest`, never on a self-hosted runner.
 - Pages: `src/content/docs/pl/<slug>.mdx` and `src/content/docs/en/<slug>.mdx`, the same slugs in both.
-  A new slug also goes to `pages` in `astro.config.mjs`.
+  A new slug also goes to a group in `astro.config.mjs`.
 - Code samples are files: `examples/<id>/example.js` (ESM) and `example.php` (PHP 7.4), shown with
   `<Example id="<id>" />`. No `js`, `ts` or `php` blocks in the pages; `json`, `text` and `bash` are fine.
 - The operation list is built from `openapi/paycadoo-v2.yaml`. Do not edit that file by hand. After an

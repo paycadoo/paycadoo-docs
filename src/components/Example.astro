@@ -20,7 +20,7 @@ const javascript = read("example.js");
 const php = read("example.php");
 ---
 
-<div data-example={id}>
+<div class="code-tabs" data-example={id}>
   <Tabs syncKey="language">
     <TabItem label="JavaScript"><Code code={javascript} lang="js" /></TabItem>
     <TabItem label="PHP"><Code code={php} lang="php" /></TabItem>
