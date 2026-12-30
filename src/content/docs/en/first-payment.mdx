@@ -3,6 +3,7 @@ title: First payment
 description: Create an order, redirect the buyer to the payment page and check the result. Or start a payment with a chosen method.
 ---
 
+import OperationCard from "~/components/OperationCard.astro";
 import Example from "~/components/Example.astro";
 
 Here you accept a payment from start to finish: from the order to checking that the money has arrived.
@@ -25,7 +26,7 @@ Here you accept a payment from start to finish: from the order to checking that 
 
 You can leave out `returnUrl` and `webhookUrl` if you have set the default addresses in the panel. Without either you get `ORDER_RETURN_URL_MISSING` or `ORDER_WEBHOOK_URL_MISSING`. In both addresses you can use the placeholders `{{orderId}}` and `{{merchantId}}`. Paycadoo puts the order numbers in their place.
 
-All fields: [createOrder](/en/reference/#createOrder).
+<OperationCard locale="en" ids={["createOrder"]} />
 
 ## Redirect the buyer
 

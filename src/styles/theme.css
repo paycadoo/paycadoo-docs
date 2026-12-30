@@ -115,10 +115,37 @@
     font-weight: 700;
   }
 }
+/* Operations in the menu: the method first, in one column. */
+.sidebar-content a[data-operation-link] {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: var(--sl-text-xs);
+  .verb {
+    order: -1;
+    min-width: 2.75rem;
+    padding-inline: 0.25rem;
+    border: 0;
+    font-size: 0.625rem;
+  }
+}
+/* One mark in the menu: the operation on the screen, or the page above it. */
+.sidebar-content:has(a[data-current]) a[aria-current="page"] {
+  background: none;
+}
+.sidebar-content a[data-current] {
+  background: var(--sl-color-accent-low);
+  color: var(--sl-color-text-accent);
+  font-weight: 700;
+}
 @media (max-width: 49.99rem) {
   .sidebar-content a {
     min-height: 2.75rem;
     align-content: center;
+  }
+  .sidebar-content a[data-operation-link] {
+    align-items: center;
+    font-size: var(--sl-text-sm);
   }
 }
 

@@ -3,6 +3,7 @@ title: Pierwsza płatność
 description: Załóż zamówienie, przekieruj kupującego na stronę płatności i sprawdź wynik. Albo rozpocznij płatność wybraną metodą.
 ---
 
+import OperationCard from "~/components/OperationCard.astro";
 import Example from "~/components/Example.astro";
 
 Tu przyjmiesz płatność od początku do końca: od zamówienia do sprawdzenia, że pieniądze wpłynęły.
@@ -25,7 +26,7 @@ Tu przyjmiesz płatność od początku do końca: od zamówienia do sprawdzenia,
 
 Możesz pominąć `returnUrl` i `webhookUrl`, gdy masz ustawione adresy domyślne w panelu. Bez jednych i drugich dostaniesz `ORDER_RETURN_URL_MISSING` albo `ORDER_WEBHOOK_URL_MISSING`. W obu adresach możesz użyć znaczników `{{orderId}}` i `{{merchantId}}`. Paycadoo wstawi w ich miejsce numery zamówienia.
 
-Wszystkie pola: [createOrder](/pl/reference/#createOrder).
+<OperationCard locale="pl" ids={["createOrder"]} />
 
 ## Przekieruj kupującego
 

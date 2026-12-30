@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { parse } from "yaml";
-import { clientMethods, phpCall } from "../src/reference/client-methods.ts";
 import { buildReference, inlineHtml, normalize, splitBlocks } from "../src/reference/model.ts";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -41,12 +40,6 @@ test("every text of the interactive reference has a Polish translation", () => {
     for (const response of Object.values(responses ?? {})) response.isResponse = true;
   walk(spec);
   assert.deepEqual([...missing], [], "add to src/reference/translations.pl.json");
-});
-
-test("every operation has a client method", () => {
-  const without = operationsOf(buildReference(source, null)).filter(({ id }) => !clientMethods[id]?.length);
-  assert.deepEqual(without.map(({ id }) => id), [], "add to src/reference/client-methods.ts");
-  assert.equal(phpCall("subscriptions.items.end"), "$paycadoo->subscriptions->items->end()");
 });
 
 test("a text without a translation stays English and is marked", () => {

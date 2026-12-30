@@ -31,6 +31,9 @@ JavaScript or PHP version. Search works only in the built site: `npm run build &
    <Example id="<id>" />
    ```
 
+The samples in the API reference are `examples/api-<operationId>/`, one short request each. They appear next to
+the operation by themselves; cURL comes from the specification.
+
 ## Refresh the API specification
 
 ```bash
@@ -40,9 +43,9 @@ npm test
 
 The first command replaces `openapi/paycadoo-v2.yaml` with the document served by the API. New operations
 appear on the page by themselves. The tests then name what to add: Polish texts in
-`src/reference/translations.pl.json` and client methods in `src/reference/client-methods.ts`.
+`src/reference/translations.pl.json` and samples in `examples/api-<operationId>/`.
 
-The interactive reference (`/pl/api/`, `/en/api/`) is [Scalar](https://github.com/scalar/scalar) over the
+The API reference (`/pl/reference/`, `/en/reference/`) is [Scalar](https://github.com/scalar/scalar) over the
 same document. It only shows the API: sending requests is off and the CSP in `public/_headers` blocks it.
 Scalar has no Polish, its labels are in `src/reference/scalar-texts.pl.ts`; check them after an update.
 

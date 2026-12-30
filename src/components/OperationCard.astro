@@ -1,0 +1,79 @@
+---
+import { getReference, type Locale } from "~/reference";
+import "~/styles/verbs.css";
+
+/** The way from a guide to the operations it is about. */
+type Props = { locale: Locale; ids: string[] };
+
+const { locale, ids } = Astro.props;
+const all = getReference(locale).groups.flatMap(({ operations }) => operations);
+const operations = ids.map((id) => {
+  const operation = all.find((other) => other.id === id);
+  if (!operation) throw new Error(`The API has no operation ${id}`);
+  return operation;
+});
+const label = { pl: "Wszystkie pola i odpowiedzi", en: "All fields and responses" }[locale];
+---
+
+<nav class="not-content operation-card" aria-label={label}>
+  <p>{label}</p>
+  {
+    operations.map(({ id, method, path, summary }) => (
+      <a href={`/${locale}/reference/#${id}`}>
+        <span class:list={["verb", method.toLowerCase()]}>{method}</span>
+        <span class="what">
+          <strong lang={summary.lang}>{summary.text}</strong>
+          <code>{path}</code>
+        </span>
+        <span aria-hidden="true">→</span>
+      </a>
+    ))
+  }
+</nav>
+
+<style>
+  .operation-card {
+    margin-block: 1.5rem;
+    overflow: hidden;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: var(--pc-radius-lg);
+  }
+  p {
+    padding: 0.5rem 1rem;
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-xs);
+    font-weight: 600;
+  }
+  a {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--sl-color-gray-5);
+    color: var(--sl-color-text-accent);
+    text-decoration: none;
+    transition: background-color 0.15s;
+  }
+  a:hover {
+    background: var(--sl-color-accent-low);
+  }
+  a:focus-visible {
+    outline-offset: -3px;
+  }
+  .what {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    line-height: 1.5;
+  }
+  strong {
+    color: var(--sl-color-white);
+  }
+  code {
+    color: var(--sl-color-gray-3);
+    font-family: var(--sl-font-mono);
+    font-size: var(--sl-text-xs);
+    overflow-wrap: anywhere;
+  }
+</style>

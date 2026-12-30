@@ -1,0 +1,178 @@
+---
+import { getReference, type Locale } from "~/reference";
+import "~/styles/scalar.css";
+import Operations from "./Operations.astro";
+
+/**
+ * The API reference: Scalar inside a page of the site. The operation list under it is what the
+ * search of the site reads and what stays without JavaScript; Scalar takes its place.
+ */
+type Props = { locale: Locale };
+
+const { locale } = Astro.props;
+const { groups } = getReference(locale);
+const tagSlugs = groups.map(({ id, title }) => [title.text, id]);
+const addresses = groups.flatMap(({ id, operations }) => [
+  [id, `api/tag/${id}`],
+  ...operations.map((operation) => [operation.id, `api/tag/${id}/${operation.id}`]),
+]);
+---
+
+<div class="not-content api-reference">
+  <div data-api-reference={locale} data-tag-slugs={JSON.stringify(tagSlugs)} data-addresses={JSON.stringify(addresses)}>
+    <Operations locale={locale} />
+  </div>
+</div>
+
+<script>
+  import { createApiReference } from "@scalar/api-reference";
+  import "@scalar/api-reference/style.css";
+  import { scalarTexts, watchFixedTexts } from "~/reference/scalar-texts.pl";
+
+  const container = document.querySelector<HTMLElement>("[data-api-reference]")!;
+  const locale = container.dataset.apiReference;
+  const tagSlugs = new Map<string, string>(JSON.parse(container.dataset.tagSlugs!));
+  const theme = () => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
+
+  /** Links of the site say #createOrder, Scalar says #api/tag/group-orders/createOrder. */
+  const addresses = new Map<string, string>(JSON.parse(container.dataset.addresses!));
+  const operationLinks = document.querySelectorAll<HTMLAnchorElement>("[data-operation-link]");
+  const names = new Map([...addresses].map(([name, address]) => [address, name]));
+
+  /** Marks the operation in the menu and opens its group. */
+  const markOperation = () => {
+    const name = names.get(location.hash.slice(1));
+    for (const link of operationLinks) {
+      const current = link.dataset.operationLink === name;
+      link.toggleAttribute("data-current", current);
+      if (current) link.closest("details")!.open = true;
+    }
+  };
+  const followAddress = () => {
+    const name = location.hash.slice(1);
+    // An address without the base path comes from a link copied from an earlier version.
+    const address = addresses.get(name) ?? (name.startsWith("tag/") ? `api/${name}` : undefined);
+    if (address) history.replaceState(history.state, "", `#${address}`);
+    markOperation();
+  };
+  // Scalar draws nothing when it cannot decode the address.
+  try {
+    decodeURIComponent(location.hash);
+  } catch {
+    history.replaceState(history.state, "", location.pathname);
+  }
+  followAddress();
+  // Added before Scalar adds its own listener, so Scalar already reads its own address.
+  addEventListener("popstate", followAddress);
+  // Scalar writes the address while the page is scrolled, without an event.
+  let marking: ReturnType<typeof setTimeout> | undefined;
+  const markSoon = () => {
+    clearTimeout(marking);
+    marking = setTimeout(markOperation, 150);
+  };
+  addEventListener("scroll", markSoon, { passive: true });
+
+  /** The languages of the samples, in the order of the switch. Both clients come from x-codeSamples. */
+  const languages = new Map([
+    ["JavaScript", "custom/javascript"],
+    ["PHP", "custom/php"],
+    ["cURL", "shell/curl"],
+  ]);
+  // The choice in the tabs of the guides: one language for the whole site.
+  const languageKey = "starlight-synced-tabs__language";
+  const readLanguage = () => {
+    try {
+      const saved = localStorage.getItem(languageKey);
+      if (saved && languages.has(saved)) return saved;
+    } catch {}
+    return "JavaScript";
+  };
+  let language = readLanguage();
+
+  const configuration = () => ({
+    url: `/${locale}/openapi.json`,
+    theme: "none" as const,
+    forceDarkModeState: theme() as "light" | "dark",
+    hideDarkModeToggle: true,
+    withDefaultFonts: false,
+    localization: locale === "pl" ? { locale: "pl", translations: scalarTexts } : undefined,
+    httpClients: ["shell/curl"],
+    defaultHttpClient: languages.get(language),
+    persistSelectedClient: false,
+    slug: "api",
+    // Without it Scalar guesses the start of its addresses from the one the page was opened with.
+    pathRouting: { basePath: "#api" },
+    // The menu and the search are those of the site.
+    showSidebar: false,
+    hideSearch: true,
+    hideModels: true,
+    defaultOpenAllTags: true,
+    generateTagSlug: ({ name = "" }) => tagSlugs.get(name) ?? name,
+    generateOperationSlug: ({ operationId = "" }) => operationId,
+    // Read only. The key of a shop works on real payments, so it is never typed in here, and
+    // nothing goes through the proxy of Scalar. The CSP in public/_headers blocks both as well.
+    hideTestRequestButton: true,
+    hideClientButton: true,
+    proxyUrl: "",
+    telemetry: false,
+    persistAuth: false,
+    agent: { disabled: true },
+    hideOpenInAiLinks: true,
+    showDeveloperTools: "never" as const,
+  });
+
+  // Otherwise Scalar takes the list for its own markup and tries to continue it.
+  container.replaceChildren();
+  const reference = createApiReference(container, configuration() as never);
+
+  /** Scalar offers only a drop-down list, so the switch is ours and the list is hidden by CSS. */
+  const languageSwitch = () => {
+    const group = document.createElement("div");
+    group.className = "language-switch";
+    group.role = "group";
+    group.ariaLabel = locale === "pl" ? "Język przykładu" : "Language of the sample";
+    for (const name of languages.keys()) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = name;
+      button.ariaPressed = String(name === language);
+      button.addEventListener("click", () => chooseLanguage(name, button));
+      group.append(button);
+    }
+    return group;
+  };
+  const chooseLanguage = (name: string, button: HTMLElement) => {
+    // Samples above change their height too, so the clicked button is held in its place.
+    const top = button.getBoundingClientRect().top;
+    language = name;
+    try {
+      localStorage.setItem(languageKey, name);
+    } catch {}
+    for (const other of container.querySelectorAll(".language-switch button"))
+      other.ariaPressed = String(other.textContent === name);
+    reference.updateConfiguration(configuration() as never);
+    requestAnimationFrame(() => scrollBy({ top: button.getBoundingClientRect().top - top, behavior: "instant" }));
+  };
+  // Scalar draws an operation when it comes near the screen.
+  const addSwitches = () => {
+    for (const card of container.querySelectorAll(".request-card"))
+      if (!card.querySelector(".language-switch")) card.querySelector(".scalar-card-header")?.after(languageSwitch());
+  };
+  new MutationObserver(addSwitches).observe(container, { childList: true, subtree: true });
+  // Notifications of Scalar are outside the container.
+  if (locale === "pl") watchFixedTexts(document.body);
+
+  // Scalar reads forceDarkModeState once and sets its classes again when the system changes its
+  // mode, so the theme of the site is put back after a change of either.
+  const applyTheme = () => {
+    const mode = `${theme()}-mode`;
+    const other = mode === "dark-mode" ? "light-mode" : "dark-mode";
+    const { classList } = document.body;
+    // Only a real change: this also runs after its own changes of the class.
+    if (!classList.contains(mode)) classList.add(mode);
+    if (classList.contains(other)) classList.remove(other);
+  };
+  const themeObserver = new MutationObserver(applyTheme);
+  themeObserver.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+  themeObserver.observe(document.body, { attributeFilter: ["class"] });
+</script>

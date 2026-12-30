@@ -1,6 +1,5 @@
 import { parse } from "yaml";
 import source from "../../openapi/paycadoo-v2.yaml?raw";
-import { clientMethods, jsCall, phpCall } from "./client-methods";
 import type { Locale } from "./index";
 import { normalize, splitBlocks, titleOf } from "./model";
 import polish from "./translations.pl.json";
@@ -8,11 +7,37 @@ import { ui } from "./ui";
 
 type Json = Record<string, any>;
 
+/** The guide that shows an operation at work. */
+const guides: Record<string, { slug: string; en: string; pl: string }> = {
+  createOrder: { slug: "first-payment", en: "First payment", pl: "Pierwsza płatność" },
+  startPayment: { slug: "first-payment", en: "First payment", pl: "Pierwsza płatność" },
+  refundPayment: { slug: "refunds", en: "Refunds", pl: "Zwroty" },
+  createSubscription: { slug: "subscriptions", en: "Subscriptions", pl: "Subskrypcje" },
+  createSubscriptionItem: { slug: "subscriptions", en: "Subscriptions", pl: "Subskrypcje" },
+  createVoucher: { slug: "vouchers", en: "Vouchers", pl: "Bony" },
+};
+
+const examples = import.meta.glob<string>("../../examples/api-*/example.{js,php}", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+
+/** The operation in both clients, from examples/api-<operation>/. Tests require both; without them only cURL stays. */
+const codeSamples = (operationId: string) =>
+  [
+    { lang: "javascript", label: "JavaScript", file: "example.js" },
+    { lang: "php", label: "PHP", file: "example.php" },
+  ].flatMap(({ lang, label, file }) => {
+    const code = examples[`../../examples/api-${operationId}/${file}`]?.trim();
+    return code ? { lang, label, source: code } : [];
+  });
+
 const HTTP_METHODS = ["get", "post", "put", "patch", "delete"];
 
 /**
  * The specification as the interactive reference shows it: texts in the language of the page,
- * operations grouped by the first part of the path, client methods under the description.
+ * operations grouped by the first part of the path, the code of both clients next to each.
  */
 export function openApiDocument(locale: Locale): Json {
   const translations: Record<string, string> = locale === "pl" ? polish : {};
@@ -48,15 +73,10 @@ export function openApiDocument(locale: Locale): Json {
           ...(response.$ref ? spec.components.responses[response.$ref.split("/").pop()!] : response),
           description: ui[locale].statuses[status] ?? response.description,
         };
-      const methods = clientMethods[operation.operationId] ?? [];
-      const calls = methods.flatMap((method) => [
-        `- JavaScript: \`${jsCall(method)}\``,
-        `- PHP: \`${phpCall(method)}\``,
-      ]);
-      if (calls.length > 0)
-        operation.description = [operation.description, `${ui[locale].client}:`, calls.join("\n")]
-          .filter(Boolean)
-          .join("\n\n");
+      operation["x-codeSamples"] = codeSamples(operation.operationId);
+      const guide = guides[operation.operationId];
+      if (guide)
+        operation.description = `${operation.description ?? ""}\n\n${{ en: "Guide", pl: "Poradnik" }[locale]}: [${guide[locale]}](/${locale}/${guide.slug}/)`;
     }
   }
   return { ...spec, servers: [{ url: "https://api.paycadoo.com" }], tags: [...tags].map((name) => ({ name })) };
